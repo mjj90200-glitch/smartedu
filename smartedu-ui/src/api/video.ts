@@ -15,13 +15,6 @@ export function getVideoList(params: { page?: number; size?: number; keyword?: s
 }
 
 /**
- * 获取视频详情
- */
-export function getVideoDetail(id: number) {
-  return request.get(`/video/${id}`)
-}
-
-/**
  * 用户投稿视频
  */
 export function submitVideo(data: { title: string; coverUrl: string; videoUrl: string; description?: string }) {
@@ -33,13 +26,6 @@ export function submitVideo(data: { title: string; coverUrl: string; videoUrl: s
  */
 export function toggleCollection(id: number) {
   return request.post(`/video/${id}/collect`)
-}
-
-/**
- * 获取用户收藏列表
- */
-export function getUserCollections(params: { page?: number; size?: number }) {
-  return request.get('/video/collections', { params })
 }
 
 /**

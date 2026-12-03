@@ -33,21 +33,6 @@ export function getListNews(limit: number = 10) {
 }
 
 /**
- * 获取新闻详情
- * @param id 新闻 ID
- */
-export function getNewsDetail(id: number) {
-  return get<News>(`/news/${id}`)
-}
-
-/**
- * 手动触发新闻更新（管理员）
- */
-export function manualUpdateNews() {
-  return post<{ savedCount: number; message: string }>('/news/manual-update')
-}
-
-/**
  * 手动触发新闻更新（开发测试，无需权限）
  */
 export function manualUpdateNewsDev() {
@@ -126,12 +111,4 @@ export function uploadNewsImage(file: File) {
       'Content-Type': 'multipart/form-data'
     }
   })
-}
-
-/**
- * 获取新闻图片 URL
- * @param filename 文件名
- */
-export function getNewsImageUrl(filename: string): string {
-  return `/news/image/${filename}`
 }

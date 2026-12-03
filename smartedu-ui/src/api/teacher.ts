@@ -197,24 +197,6 @@ export const classEvaluationApi = {
   }
 }
 
-// 教师备课相关
-export const lessonPrepApi = {
-  // 推荐备课资源
-  recommendResources: (params?: any) => get('/teacher/lesson/resources', params),
-  // 生成教案
-  generateLessonPlan: (params: any) => get('/teacher/lesson/plan/generate', params),
-  // 生成 PPT 大纲
-  generatePPTOutline: (lessonPlanId: number) => get('/teacher/lesson/ppt/generate', { lessonPlanId }),
-  // 上传资源
-  uploadResource: (data: any) => post('/teacher/lesson/resource/upload', null, { params: data }),
-  // 获取我的资源
-  getMyResources: (params?: any) => get('/teacher/lesson/my-resources', params),
-  // 获取课程教学统计
-  getCourseStats: (courseId: number) => get(`/teacher/lesson/course-stats`, { courseId }),
-  // 分析知识点教学情况
-  analyzeKnowledgePoints: (courseId: number) => get('/teacher/lesson/knowledge-analysis', { courseId })
-}
-
 // AI 学情分析相关
 export const analysisApi = {
   // 获取班级学情报告
