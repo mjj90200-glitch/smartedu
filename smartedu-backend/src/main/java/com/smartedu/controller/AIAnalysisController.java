@@ -22,7 +22,7 @@ import java.util.Map;
  */
 @Tag(name = "AI 学情分析", description = "提供班级学情报告、学生个人报告、学习预警等功能")
 @RestController
-@RequestMapping("/api/ai/analysis")
+@RequestMapping("/ai/analysis")
 public class AIAnalysisController {
 
     private final AIAnalysisService aiAnalysisService;

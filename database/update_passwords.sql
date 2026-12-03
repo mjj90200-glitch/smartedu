@@ -2,9 +2,9 @@
 USE `smartedu_platform`;
 
 -- BCrypt hash for "123456"
--- $2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy
+-- $2b$10$Dt7GrFJ/PT/CpRYRro08C.CnZv0uVOvnN7QFzQqy2ie8T1wjOJVqS
 
-UPDATE users SET password = '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
+UPDATE users SET password = '$2b$10$Dt7GrFJ/PT/CpRYRro08C.CnZv0uVOvnN7QFzQqy2ie8T1wjOJVqS';
 
 -- 验证更新
 SELECT username, SUBSTRING(password, 1, 10) as hash_prefix FROM users;

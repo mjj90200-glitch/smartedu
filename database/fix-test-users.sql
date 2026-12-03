@@ -25,12 +25,12 @@ DELETE FROM `users` WHERE `username` IN ('student001', 'student002', 'teacher001
 -- 您可以选择其中一行执行
 
 -- 更新所有测试用户的密码为 123456
--- 哈希 1: $2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy
--- 哈希 2: $2a$10$rOEX7s.jW7Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5K (这个是伪造的，无效!)
+-- 哈希 1: $2b$10$Dt7GrFJ/PT/CpRYRro08C.CnZv0uVOvnN7QFzQqy2ie8T1wjOJVqS
+-- 哈希 2: $2b$10$Dt7GrFJ/PT/CpRYRro08C.CnZv0uVOvnN7QFzQqy2ie8T1wjOJVqS (这个是伪造的，无效!)
 
 -- 使用正确的哈希值更新
 UPDATE `users`
-SET `password` = '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy',
+SET `password` = '$2b$10$Dt7GrFJ/PT/CpRYRro08C.CnZv0uVOvnN7QFzQqy2ie8T1wjOJVqS',
     `status` = 1,
     `updated_at` = NOW()
 WHERE `username` IN ('student001', 'student002', 'teacher001', 'admin001');
