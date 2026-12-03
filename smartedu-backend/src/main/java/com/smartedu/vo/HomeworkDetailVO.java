@@ -6,7 +6,6 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.List;
 
 /**
  * 作业详情 VO
@@ -36,12 +35,6 @@ public class HomeworkDetailVO {
 
     @Schema(description = "教师姓名")
     private String teacherName;
-
-    @Schema(description = "题目数量", example = "10")
-    private Integer questionCount;
-
-    @Schema(description = "题目列表（简要信息）")
-    private List<QuestionBrief> questions;
 
     @Schema(description = "总分", example = "100.0")
     private BigDecimal totalScore;
@@ -99,29 +92,4 @@ public class HomeworkDetailVO {
 
     @Schema(description = "老师修改后的最终解析（教师端使用）")
     private String teacherEditedAnalysis;
-
-    /**
-     * 题目简要信息
-     */
-    @Data
-    @Schema(description = "题目简要信息")
-    public static class QuestionBrief {
-        @Schema(description = "题目 ID")
-        private Long id;
-
-        @Schema(description = "题目类型")
-        private String questionType;
-
-        @Schema(description = "题目标题（前 50 字）")
-        private String title;
-
-        @Schema(description = "题目完整内容")
-        private String content;
-
-        @Schema(description = "难度等级", example = "2")
-        private Integer difficultyLevel;
-
-        @Schema(description = "分值", example = "10.0")
-        private BigDecimal score;
-    }
 }
