@@ -19,7 +19,11 @@ smartedu-ui/dist/
 # IDE
 .idea/
 *.iml
-.vscode/
+# VS Code：只共享启动/调试配置，本机密钥（backend.env）继续忽略
+.vscode/*
+!.vscode/launch.json
+!.vscode/tasks.json
+!.vscode/settings.json
 
 # 依赖
 node_modules/

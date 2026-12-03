@@ -1,7 +1,6 @@
 package com.smartedu.controller;
 
 import com.smartedu.common.result.Result;
-import com.smartedu.entity.HomeworkSubmission;
 import com.smartedu.security.JwtAuthenticationToken;
 import com.smartedu.service.QuickHomeworkService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -51,75 +50,6 @@ public class QuickHomeworkController {
         } catch (Exception e) {
             return Result.error("发布失败: " + e.getMessage());
         }
-    }
-
-    // ==================== 学生端 ====================
-
-    /**
-     * 获取学生作业列表
-     */
-    @GetMapping("/student/list")
-    @Operation(summary = "获取作业列表", description = "学生查看所有已发布的作业")
-    public Result<Map<String, Object>> getStudentHomeworkList(
-            @RequestParam(required = false) Long courseId,
-            @RequestParam(required = false) Integer status,
-            @RequestParam(defaultValue = "1") Integer pageNum,
-            @RequestParam(defaultValue = "10") Integer pageSize,
-            @AuthenticationPrincipal UserDetails userDetails) {
-        Long studentId = getUserId(userDetails);
-        Map<String, Object> result = quickHomeworkService.getStudentHomeworkList(studentId, courseId, status, pageNum, pageSize);
-        return Result.success("获取成功", result);
-    }
-
-    /**
-     * 获取作业详情
-     */
-    @GetMapping("/student/detail/{id}")
-    @Operation(summary = "获取作业详情", description = "查看作业详情和文档")
-    public Result<Map<String, Object>> getHomeworkDetail(
-            @PathVariable Long id,
-            @AuthenticationPrincipal UserDetails userDetails) {
-        Long studentId = getUserId(userDetails);
-        Map<String, Object> detail = quickHomeworkService.getHomeworkDetail(id, studentId);
-        if (detail == null) {
-            return Result.error("作业不存在");
-        }
-        return Result.success("获取成功", detail);
-    }
-
-    /**
-     * 提交作业（学生）- 支持上传文档
-     */
-    @PostMapping("/student/submit")
-    @Operation(summary = "提交作业", description = "学生提交作业答案或文档")
-    public Result<Map<String, Object>> submitHomework(
-            @RequestParam("homeworkId") Long homeworkId,
-            @RequestParam(value = "file", required = false) MultipartFile file,
-            @RequestParam(value = "answers", required = false) String answers,
-            @AuthenticationPrincipal UserDetails userDetails) {
-        try {
-            Long studentId = getUserId(userDetails);
-            Map<String, Object> result = quickHomeworkService.submitWithFile(homeworkId, file, answers, studentId);
-            return Result.success("提交成功", result);
-        } catch (Exception e) {
-            return Result.error("提交失败: " + e.getMessage());
-        }
-    }
-
-    /**
-     * 获取我的提交记录
-     */
-    @GetMapping("/student/submission/{homeworkId}")
-    @Operation(summary = "获取我的提交", description = "查看对某作业的提交记录")
-    public Result<Map<String, Object>> getMySubmission(
-            @PathVariable Long homeworkId,
-            @AuthenticationPrincipal UserDetails userDetails) {
-        Long studentId = getUserId(userDetails);
-        Map<String, Object> detail = quickHomeworkService.getHomeworkDetail(homeworkId, studentId);
-        if (detail == null) {
-            return Result.error("作业不存在");
-        }
-        return Result.success("获取成功", detail);
     }
 
     // ==================== 工具方法 ====================

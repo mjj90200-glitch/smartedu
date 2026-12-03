@@ -53,26 +53,6 @@ export const questionApi = {
   }
 }
 
-// 问答相关
-export const qaApi = {
-  // 提问
-  askQuestion: (data: any) => post('/qa/ask', data),
-  // 获取问答列表
-  getQAList: (params?: any) => get('/qa/list', params),
-  // 获取问答详情
-  getQADetail: (id: number) => get(`/qa/${id}`),
-  // 回答问题
-  answerQuestion: (id: number, content: string) => post(`/qa/${id}/answer`, { content }),
-  // 采纳答案
-  adoptAnswer: (id: number, answerUserId: number) => post(`/qa/${id}/adopt`, null, { params: { answerUserId } }),
-  // 获取我的提问
-  getMyQuestions: (params?: any) => get('/qa/my-questions', params),
-  // 获取热门问题
-  getHotQuestions: (params?: any) => get('/qa/hot-questions', params),
-  // 点赞
-  likeQA: (id: number) => post(`/qa/${id}/like`)
-}
-
 // 教师作业相关
 export const homeworkApi = {
   // 创建作业

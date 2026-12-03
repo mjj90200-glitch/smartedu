@@ -1,0 +1,37 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "node",
+      "request": "launch",
+      "name": "前端 · Vite（一键启动，自动开浏览器）",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--", "--open"],
+      "cwd": "${workspaceFolder}/smartedu-ui",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"],
+      "preLaunchTask": "frontend: 安装依赖（如需）"
+    },
+    {
+      "type": "java",
+      "request": "launch",
+      "name": "后端 · Spring Boot（需要数据库）",
+      "mainClass": "com.smartedu.SmartEduApplication",
+      "cwd": "${workspaceFolder}/smartedu-backend",
+      "envFile": "${workspaceFolder}/.vscode/backend.env",
+      "console": "internalConsole",
+      "vmArgs": "-Dfile.encoding=UTF-8",
+      "preLaunchTask": "backend: 检查数据库配置"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "全栈 · 后端 + 前端（需要数据库）",
+      "configurations": [
+        "后端 · Spring Boot（需要数据库）",
+        "前端 · Vite（一键启动，自动开浏览器）"
+      ],
+      "stopAll": true
+    }
+  ]
+}

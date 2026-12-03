@@ -1,20 +1,12 @@
 package com.smartedu.service;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.smartedu.entity.Course;
 import com.smartedu.entity.Homework;
-import com.smartedu.entity.HomeworkSubmission;
-import com.smartedu.mapper.CourseMapper;
 import com.smartedu.mapper.HomeworkMapper;
-import com.smartedu.mapper.HomeworkSubmissionMapper;
-import com.smartedu.mapper.UserMapper;
-import com.smartedu.vo.StudentHomeworkVO;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.File;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.file.Files;
@@ -22,7 +14,9 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.*;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * 快速作业服务
@@ -35,23 +29,14 @@ public class QuickHomeworkService {
     private static final org.slf4j.Logger logger = org.slf4j.LoggerFactory.getLogger(QuickHomeworkService.class);
 
     private final HomeworkMapper homeworkMapper;
-    private final HomeworkSubmissionMapper submissionMapper;
-    private final CourseMapper courseMapper;
-    private final UserMapper userMapper;
     private final HomeworkAnalysisService homeworkAnalysisService;
 
     @Value("${file.upload-dir:uploads}")
     private String uploadDir;
 
     public QuickHomeworkService(HomeworkMapper homeworkMapper,
-                                HomeworkSubmissionMapper submissionMapper,
-                                CourseMapper courseMapper,
-                                UserMapper userMapper,
                                 HomeworkAnalysisService homeworkAnalysisService) {
         this.homeworkMapper = homeworkMapper;
-        this.submissionMapper = submissionMapper;
-        this.courseMapper = courseMapper;
-        this.userMapper = userMapper;
         this.homeworkAnalysisService = homeworkAnalysisService;
     }
 
@@ -118,197 +103,6 @@ public class QuickHomeworkService {
         result.put("attachmentUrl", homework.getAttachmentUrl());
         result.put("attachmentName", homework.getAttachmentName());
         result.put("message", "作业发布成功");
-
-        return result;
-    }
-
-    /**
-     * 学生提交作业（支持上传文档）
-     */
-    @Transactional
-    public Map<String, Object> submitWithFile(Long homeworkId, MultipartFile file, String answers, Long studentId) throws IOException {
-        Homework homework = homeworkMapper.selectById(homeworkId);
-        if (homework == null) {
-            throw new RuntimeException("作业不存在");
-        }
-
-        // 检查是否已截止
-        if (homework.getEndTime() != null && LocalDateTime.now().isAfter(homework.getEndTime())) {
-            // 允许迟交但标记
-        }
-
-        // 检查提交次数
-        LambdaQueryWrapper<HomeworkSubmission> countWrapper = new LambdaQueryWrapper<>();
-        countWrapper.eq(HomeworkSubmission::getHomeworkId, homeworkId)
-                    .eq(HomeworkSubmission::getUserId, studentId);
-        Long submitCount = submissionMapper.selectCount(countWrapper);
-
-        if (homework.getSubmitLimit() != null && homework.getSubmitLimit() > 0 && submitCount >= homework.getSubmitLimit()) {
-            throw new RuntimeException("已达到最大提交次数");
-        }
-
-        // 保存文件
-        String attachmentUrl = null;
-        String attachmentName = null;
-        if (file != null && !file.isEmpty()) {
-            attachmentUrl = saveFile(file, "submission");
-            attachmentName = file.getOriginalFilename();
-        }
-
-        // 判断是否迟交
-        int isLate = 0;
-        if (homework.getEndTime() != null && LocalDateTime.now().isAfter(homework.getEndTime())) {
-            isLate = 1;
-        }
-
-        // 创建提交记录
-        HomeworkSubmission submission = new HomeworkSubmission();
-        submission.setHomeworkId(homeworkId);
-        submission.setUserId(studentId);
-        submission.setSubmissionContent(answers);
-        submission.setSubmissionType(answers != null ? 2 : 1);
-        submission.setAttachmentUrl(attachmentUrl);
-        submission.setAttachmentName(attachmentName);
-        submission.setGradeStatus(1);
-        submission.setSubmitTime(LocalDateTime.now());
-        submission.setIsLate(isLate);
-
-        submissionMapper.insert(submission);
-
-        Map<String, Object> result = new HashMap<>();
-        result.put("id", submission.getId());
-        result.put("message", "提交成功");
-        return result;
-    }
-
-    /**
-     * 获取学生作业列表
-     */
-    public Map<String, Object> getStudentHomeworkList(Long studentId, Long courseId, Integer status, Integer pageNum, Integer pageSize) {
-        LambdaQueryWrapper<Homework> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(Homework::getStatus, 1);
-        if (courseId != null) {
-            wrapper.eq(Homework::getCourseId, courseId);
-        }
-        wrapper.orderByDesc(Homework::getCreatedAt);
-
-        List<Homework> allHomework = homeworkMapper.selectList(wrapper);
-
-        List<Map<String, Object>> list = new ArrayList<>();
-        for (Homework h : allHomework) {
-            Map<String, Object> item = new HashMap<>();
-            item.put("id", h.getId());
-            item.put("title", h.getTitle());
-            item.put("description", h.getDescription());
-            item.put("courseId", h.getCourseId());
-            item.put("totalScore", h.getTotalScore());
-            item.put("startTime", h.getStartTime());
-            item.put("endTime", h.getEndTime());
-            item.put("attachmentUrl", h.getAttachmentUrl());
-            item.put("attachmentName", h.getAttachmentName());
-            item.put("content", h.getContent());
-
-            // 获取课程信息
-            Course course = courseMapper.selectById(h.getCourseId());
-            if (course != null) {
-                item.put("courseName", course.getCourseName());
-            }
-
-            // 计算状态
-            int hwStatus = 1;
-            if (h.getStartTime() != null && LocalDateTime.now().isBefore(h.getStartTime())) {
-                hwStatus = 0;
-            } else if (h.getEndTime() != null && LocalDateTime.now().isAfter(h.getEndTime())) {
-                hwStatus = 2;
-            }
-            item.put("status", hwStatus);
-
-            // 查询提交状态
-            LambdaQueryWrapper<HomeworkSubmission> subWrapper = new LambdaQueryWrapper<>();
-            subWrapper.eq(HomeworkSubmission::getHomeworkId, h.getId())
-                     .eq(HomeworkSubmission::getUserId, studentId)
-                     .orderByDesc(HomeworkSubmission::getSubmitTime)
-                     .last("LIMIT 1");
-            HomeworkSubmission submission = submissionMapper.selectOne(subWrapper);
-
-            if (submission == null) {
-                item.put("submitStatus", 0);
-                item.put("score", null);
-            } else {
-                item.put("submitStatus", submission.getGradeStatus() + 1);
-                item.put("score", submission.getScore());
-                item.put("submissionId", submission.getId());
-            }
-
-            // 状态过滤
-            if (status != null && status != hwStatus) {
-                continue;
-            }
-
-            list.add(item);
-        }
-
-        // 简单分页
-        int total = list.size();
-        int fromIndex = (pageNum - 1) * pageSize;
-        int toIndex = Math.min(fromIndex + pageSize, total);
-        List<Map<String, Object>> pagedList = fromIndex < total ? list.subList(fromIndex, toIndex) : new ArrayList<>();
-
-        Map<String, Object> result = new HashMap<>();
-        result.put("list", pagedList);
-        result.put("total", total);
-        return result;
-    }
-
-    /**
-     * 获取作业详情
-     */
-    public Map<String, Object> getHomeworkDetail(Long homeworkId, Long studentId) {
-        Homework h = homeworkMapper.selectById(homeworkId);
-        if (h == null) {
-            return null;
-        }
-
-        Map<String, Object> result = new HashMap<>();
-        result.put("id", h.getId());
-        result.put("title", h.getTitle());
-        result.put("description", h.getDescription());
-        result.put("courseId", h.getCourseId());
-        result.put("totalScore", h.getTotalScore());
-        result.put("passScore", h.getPassScore());
-        result.put("startTime", h.getStartTime());
-        result.put("endTime", h.getEndTime());
-        result.put("attachmentUrl", h.getAttachmentUrl());
-        result.put("attachmentName", h.getAttachmentName());
-        result.put("content", h.getContent());
-        result.put("submitLimit", h.getSubmitLimit());
-
-        // 获取课程信息
-        Course course = courseMapper.selectById(h.getCourseId());
-        if (course != null) {
-            result.put("courseName", course.getCourseName());
-            result.put("teacherId", course.getTeacherId());
-
-            // 获取教师姓名
-            var teacher = userMapper.selectById(course.getTeacherId());
-            if (teacher != null) {
-                result.put("teacherName", teacher.getRealName());
-            }
-        }
-
-        // 查询学生提交
-        if (studentId != null) {
-            LambdaQueryWrapper<HomeworkSubmission> subWrapper = new LambdaQueryWrapper<>();
-            subWrapper.eq(HomeworkSubmission::getHomeworkId, homeworkId)
-                     .eq(HomeworkSubmission::getUserId, studentId)
-                     .orderByDesc(HomeworkSubmission::getSubmitTime)
-                     .last("LIMIT 1");
-            HomeworkSubmission submission = submissionMapper.selectOne(subWrapper);
-
-            if (submission != null) {
-                result.put("mySubmission", submission);
-            }
-        }
 
         return result;
     }

@@ -1,0 +1,43 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "frontend: 安装依赖（如需）",
+      "type": "shell",
+      "command": "node -e \"const fs=require('fs'),cp=require('child_process');if(fs.existsSync('node_modules')){console.log('node_modules 已存在，跳过安装')}else{console.log('首次启动，正在安装依赖...');cp.execSync('npm install --no-audit --no-fund',{stdio:'inherit'})}\"",
+      "options": {
+        "cwd": "${workspaceFolder}/smartedu-ui"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "silent",
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "backend: 检查数据库配置",
+      "type": "shell",
+      "command": "node -e \"const fs=require('fs');const p='${workspaceFolder}/.vscode/backend.env';const s=fs.readFileSync(p,'utf8');const m=s.match(/^SPRING_DATASOURCE_PASSWORD=(.*)$/m);if(!m||!m[1].trim()){console.error('\\n[提示] .vscode/backend.env 里的 SPRING_DATASOURCE_PASSWORD 还是空的。\\n[提示] 后端虽然能启动（懒加载），但所有查数据库的接口都会返回 500“系统繁忙”。\\n[提示] 填好密码后重新按 F5 即可；只想跑前端请选「前端 · Vite」。\\n');process.exit(1)}\"",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "backend: 编译",
+      "type": "shell",
+      "command": "mvn -B -q compile -DskipTests",
+      "options": {
+        "cwd": "${workspaceFolder}/smartedu-backend"
+      },
+      "problemMatcher": [],
+      "group": "build"
+    }
+  ]
+}
