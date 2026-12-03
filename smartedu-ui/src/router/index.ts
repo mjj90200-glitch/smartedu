@@ -58,6 +58,12 @@ const routes: RouteRecordRaw[] = [
         name: 'StudentHomework',
         component: () => import('@/views/student/Homework.vue'),
         meta: { title: '我的作业', icon: 'Document' }
+      },
+      {
+        path: 'assistant',
+        name: 'StudentAssistant',
+        component: () => import('@/views/shared/AssistantPage.vue'),
+        meta: { title: '智学助手', icon: 'ChatDotRound' }
       }
     ]
   },
@@ -84,6 +90,12 @@ const routes: RouteRecordRaw[] = [
         name: 'HomeworkManage',
         component: () => import('@/views/teacher/HomeworkManage.vue'),
         meta: { title: '作业管理', icon: 'Document' }
+      },
+      {
+        path: 'assistant',
+        name: 'TeacherAssistant',
+        component: () => import('@/views/shared/AssistantPage.vue'),
+        meta: { title: '智学助手', icon: 'ChatDotRound' }
       }
     ]
   },
