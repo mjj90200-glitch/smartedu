@@ -495,18 +495,3 @@ export function getConversationHistory(sessionId: string): ConversationHistory[]
   return stored ? JSON.parse(stored) : []
 }
 
-/**
- * 保存会话历史到本地存储
- */
-export function saveConversationHistory(sessionId: string, history: ConversationHistory[]) {
-  const key = `ai_chat_history_${sessionId}`
-  localStorage.setItem(key, JSON.stringify(history))
-}
-
-/**
- * 清除会话历史
- */
-export function clearConversationHistory(sessionId: string) {
-  const key = `ai_chat_history_${sessionId}`
-  localStorage.removeItem(key)
-}

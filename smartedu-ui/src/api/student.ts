@@ -2,11 +2,6 @@ import { get, post } from '@/utils/request'
 
 // ==================== Dashboard 相关接口 ====================
 
-// 获取学生 Dashboard 统计数据
-export function getDashboardStats(userId: number) {
-  return get('/student/learning/dashboard/stats', { userId })
-}
-
 // 获取学生学习看板
 export function getLearningDashboard(userId: number, days?: number) {
   return get('/student/learning/dashboard', { userId, days })
@@ -27,39 +22,6 @@ export function saveLearningDashboardNote(
 
 export function getLearningDashboardNote(userId: number, date: string) {
   return get('/student/learning/dashboard/note', { userId, date })
-}
-
-
-
-
-
-
-
-// 获取推荐练习题
-export function getRecommendQuestions(count?: number) {
-  return get('/student/learning/recommend-questions', { count })
-}
-
-// ==================== 作业相关接口 ====================
-
-// 获取作业列表
-export function getHomeworkList(params?: { courseId?: number; status?: number; pageNum?: number; pageSize?: number }) {
-  return get('/student/homework/list', params)
-}
-
-// 获取作业详情
-export function getHomeworkDetail(id: number) {
-  return get(`/student/homework/${id}`)
-}
-
-// 提交作业
-export function submitHomework(data: { homeworkId: number; answers: { questionId: number; answer: string }[] }) {
-  return post('/student/homework/submit', data)
-}
-
-// 获取我的提交记录
-export function getMySubmission(homeworkId: number) {
-  return get(`/student/homework/submission/${homeworkId}`)
 }
 
 // ==================== 学情分析相关接口 ====================
