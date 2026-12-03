@@ -11,10 +11,10 @@ USE `smartedu_platform`;
 -- $2a$10$ = BCrypt 版本 2a，cost factor 10
 -- 53 个字符的 salt + hash，总共 60 字符
 
-UPDATE `users` SET `password` = '$2a$10$YgZ8qEhS.qW5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5K' WHERE `username` = 'student001';
-UPDATE `users` SET `password` = '$2a$10$YgZ8qEhS.qW5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5K' WHERE `username` = 'student002';
-UPDATE `users` SET `password` = '$2a$10$YgZ8qEhS.qW5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5K' WHERE `username` = 'teacher001';
-UPDATE `users` SET `password` = '$2a$10$YgZ8qEhS.qW5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5Z5K' WHERE `username` = 'admin001';
+UPDATE `users` SET `password` = '$2b$10$Dt7GrFJ/PT/CpRYRro08C.CnZv0uVOvnN7QFzQqy2ie8T1wjOJVqS' WHERE `username` = 'student001';
+UPDATE `users` SET `password` = '$2b$10$Dt7GrFJ/PT/CpRYRro08C.CnZv0uVOvnN7QFzQqy2ie8T1wjOJVqS' WHERE `username` = 'student002';
+UPDATE `users` SET `password` = '$2b$10$Dt7GrFJ/PT/CpRYRro08C.CnZv0uVOvnN7QFzQqy2ie8T1wjOJVqS' WHERE `username` = 'teacher001';
+UPDATE `users` SET `password` = '$2b$10$Dt7GrFJ/PT/CpRYRro08C.CnZv0uVOvnN7QFzQqy2ie8T1wjOJVqS' WHERE `username` = 'admin001';
 
 -- 验证更新
 SELECT `username`, `role`, LENGTH(`password`) as password_length FROM `users`;

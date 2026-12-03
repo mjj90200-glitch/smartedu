@@ -8,7 +8,7 @@ SELECT id, username, real_name, role FROM users WHERE role = 'TEACHER';
 
 -- 2. 如果没有教师，创建一个测试教师（密码是 123456 的 BCrypt 加密）
 INSERT INTO users (username, password, real_name, email, phone, role, status, created_at, updated_at)
-SELECT 'teacher001', '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z9qA2Qv.C3p4Xl.j5O7WPBKS', '张教授', 'teacher001@test.com', '13800000001', 'TEACHER', 1, NOW(), NOW()
+SELECT 'teacher001', '$2b$10$Dt7GrFJ/PT/CpRYRro08C.CnZv0uVOvnN7QFzQqy2ie8T1wjOJVqS', '张教授', 'teacher001@test.com', '13800000001', 'TEACHER', 1, NOW(), NOW()
 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM users WHERE username = 'teacher001');
 

@@ -15,12 +15,12 @@
 
 -- 测试账号（密码：123456）
 -- 以下是使用在线 BCrypt 生成器生成的哈希值
--- $2a$10$VZnqQ9X5K7.L8M9N0P1Q2R.S4T5U6V7W8X9Y0Z1A2B3C4D5E6F7G8HI
+-- $2b$10$Dt7GrFJ/PT/CpRYRro08C.CnZv0uVOvnN7QFzQqy2ie8T1wjOJVqSHI
 
 DELETE FROM `smartedu_platform`.`users` WHERE `username` IN ('student001', 'student002', 'teacher001', 'admin001');
 
 INSERT INTO `smartedu_platform`.`users` (`username`, `password`, `real_name`, `email`, `role`, `grade`, `major`, `class_name`, `department`, `title`) VALUES
-('student001', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', '张三', 'zhangsan@example.com', 'STUDENT', '2023 级', '计算机科学与技术', '计算机 1 班', NULL, NULL),
-('student002', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', '李四', 'lisi@example.com', 'STUDENT', '2023 级', '计算机科学与技术', '计算机 1 班', NULL, NULL),
-('teacher001', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', '王老师', 'wang@example.com', 'TEACHER', NULL, NULL, NULL, '计算机学院', '副教授'),
-('admin001', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', '管理员', 'admin@example.com', 'ADMIN', NULL, NULL, NULL, NULL, NULL);
+('student001', '$2b$10$Dt7GrFJ/PT/CpRYRro08C.CnZv0uVOvnN7QFzQqy2ie8T1wjOJVqS', '张三', 'zhangsan@example.com', 'STUDENT', '2023 级', '计算机科学与技术', '计算机 1 班', NULL, NULL),
+('student002', '$2b$10$Dt7GrFJ/PT/CpRYRro08C.CnZv0uVOvnN7QFzQqy2ie8T1wjOJVqS', '李四', 'lisi@example.com', 'STUDENT', '2023 级', '计算机科学与技术', '计算机 1 班', NULL, NULL),
+('teacher001', '$2b$10$Dt7GrFJ/PT/CpRYRro08C.CnZv0uVOvnN7QFzQqy2ie8T1wjOJVqS', '王老师', 'wang@example.com', 'TEACHER', NULL, NULL, NULL, '计算机学院', '副教授'),
+('admin001', '$2b$10$Dt7GrFJ/PT/CpRYRro08C.CnZv0uVOvnN7QFzQqy2ie8T1wjOJVqS', '管理员', 'admin@example.com', 'ADMIN', NULL, NULL, NULL, NULL, NULL);

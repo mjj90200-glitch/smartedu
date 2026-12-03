@@ -122,14 +122,14 @@ CREATE TABLE `homework_submissions` (
 -- ============================================================
 
 -- 插入测试用户（密码都是 123456，BCrypt 加密）
--- BCrypt hash for "123456": $2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy
+-- BCrypt hash for "123456": $2b$10$Dt7GrFJ/PT/CpRYRro08C.CnZv0uVOvnN7QFzQqy2ie8T1wjOJVqS
 INSERT INTO `users` (`username`, `password`, `real_name`, `role`, `grade`, `major`, `class_name`, `department`) VALUES
-('student001', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', '张三', 'STUDENT', '2023', 'CS', 'Class1', NULL),
-('student002', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', '李四', 'STUDENT', '2023', 'CS', 'Class1', NULL),
-('student003', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', '王五', 'STUDENT', '2023', 'CS', 'Class2', NULL),
-('teacher001', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', '李老师', 'TEACHER', NULL, NULL, NULL, 'School of CS'),
-('teacher002', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', '王老师', 'TEACHER', NULL, NULL, NULL, 'School of CS'),
-('admin001', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', '管理员', 'ADMIN', NULL, NULL, NULL, NULL);
+('student001', '$2b$10$Dt7GrFJ/PT/CpRYRro08C.CnZv0uVOvnN7QFzQqy2ie8T1wjOJVqS', '张三', 'STUDENT', '2023', 'CS', 'Class1', NULL),
+('student002', '$2b$10$Dt7GrFJ/PT/CpRYRro08C.CnZv0uVOvnN7QFzQqy2ie8T1wjOJVqS', '李四', 'STUDENT', '2023', 'CS', 'Class1', NULL),
+('student003', '$2b$10$Dt7GrFJ/PT/CpRYRro08C.CnZv0uVOvnN7QFzQqy2ie8T1wjOJVqS', '王五', 'STUDENT', '2023', 'CS', 'Class2', NULL),
+('teacher001', '$2b$10$Dt7GrFJ/PT/CpRYRro08C.CnZv0uVOvnN7QFzQqy2ie8T1wjOJVqS', '李老师', 'TEACHER', NULL, NULL, NULL, 'School of CS'),
+('teacher002', '$2b$10$Dt7GrFJ/PT/CpRYRro08C.CnZv0uVOvnN7QFzQqy2ie8T1wjOJVqS', '王老师', 'TEACHER', NULL, NULL, NULL, 'School of CS'),
+('admin001', '$2b$10$Dt7GrFJ/PT/CpRYRro08C.CnZv0uVOvnN7QFzQqy2ie8T1wjOJVqS', '管理员', 'ADMIN', NULL, NULL, NULL, NULL);
 
 -- 插入测试课程
 INSERT INTO `courses` (`course_name`, `course_code`, `description`, `credit`, `teacher_id`, `semester`, `grade`, `major`, `status`) VALUES
