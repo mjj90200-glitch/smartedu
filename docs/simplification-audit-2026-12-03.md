@@ -1,0 +1,182 @@
+# SmartEdu 精简审计（2026-12-03）
+
+> 方法：按 `dsh-find-simplifications` 的判定标准执行——每个候选项必须给出**生产调用点证据**，区分「有消费者」「只有测试/文档消费者」「零消费者」，并量化删除收益。本仓库没有 `.agents/notes` 约定，故以单份审计归档，未逐条拆分 Agent Note。
+
+## 0. 一句话诊断
+
+这个项目的代码写得不算少（后端 18 460 行 Java + 前端 18 977 行 Vue/TS），但**同一个事实存在多个副本**：同一业务能力有 2~3 套接口，同一个数据库有 33 个互相覆盖的 SQL 脚本 + 4 处启动时 `CREATE TABLE`，同一套部署在 7 个文档里各讲一遍而真正的 `docker-compose.yml` 不存在，同一台机器路径写死在 `.bat` 里。结构问题不是"分层不对"，而是**没有单一事实来源**。
+
+---
+
+## 1. 结构诊断（四条主线）
+
+### 1.1 横向：同一能力多套实现并存
+
+| 业务能力 | 实现副本 | 实际被使用 |
+|---|---|---|
+| 学生作业 | `QuickHomeworkController`（5 端点）/ `StudentHomeworkController`（4 端点）/ `TeacherHomeworkController` | 学生端只用 `/student/homework/*`；`/homework/teacher/quick-publish` 一个端点 |
+| 问答 / 题库 | `QAController`（`/qa`，7 端点）/ `QuestionHallController`（`/question-hall`）/ `QuestionController`（`/question`，3 端点）/ `QuestionImportController` | 只有 `/question-hall` 被页面调用；`/qa` 与 `/question*` 的 4 个前端函数引用数为 0 |
+| AI 分析 | `AIAnalysisService` 729 行 / `HomeworkAnalysisService` 586 行 / `AIGradeService` 290 行 / `StudentLearningAnalysisService` 477 行 | 四个都在用，但各自手写 prompt、各自 `new RestTemplate()` |
+| 学生看板 | `StudentDashboardService` 493 行 / `StudentLearningDashboardService` 509 行 / `StudentLearningAnalysisService` 477 行 | 同一个 `StudentLearningController` 同时注入三个 |
+| AI 助手 UI | `components/ai/AIChatAssistant.vue` 1135 行 / `views/shared/SmartAssistant.vue` 940 行 | 两者都渲染：layout 全局挂了 AIChatAssistant，`/student/assistant` 和 `/teacher/assistant` 又各挂一份 SmartAssistant |
+
+### 1.2 纵向：分层被穿透
+
+- `CourseController`（18 处 Mapper 调用）、`QuestionController`（7 处）、`AIController`（7 处）直接注入 Mapper 写查询，service 层被绕过。
+- 128 个端点方法中，46 个返回裸 `Result<Map<String,Object>>`（25 个）或 `Result<Object>`（21 个），只有 24 个用上了 `vo/` 下的 VO —— Entity / VO / Map 三种表示同时描述同一份数据。
+- `LessonPrepController` 7 个端点全部 `// TODO` + `return Result.success("获取成功", null)`，Swagger 却对外宣称"智能推荐备课资源/生成教案"。
+
+### 1.3 数据：schema 没有真相
+
+- `database/` 33 个 `.sql`、3552 行、84 条 `CREATE TABLE` 却只有 26 张不同的表（平均每表 3.2 份定义，`homework` 被 7 个文件分别建表）。
+- 另有 4 个 service 在 `@PostConstruct` 里建表 / `ALTER TABLE`：`StudentLearningDashboardService:68`、`StudentLearningAnalysisService:62`、`ClassEvaluationService:88`、`StudentAiUsageLogService:24`。
+- 结果：5 张表（`class_evaluation_sessions`、`class_evaluation_records`、`teacher_reminders`、`student_learning_notes`、`student_ai_usage_logs`）只存在于 Java 代码里，任何 SQL 脚本都建不出来（已逐表 grep 确认出现 0 次）。
+- 测试账号密码被 5 个脚本以不同 hash 反复覆盖，其中 3 个是伪造的占位串。
+
+### 1.4 工程：构建与部署不可复现
+
+- `smartedu-backend/run.bat` 硬编码 `C:\Users\mjj\.cursor\extensions\redhat.java-1.53.0\...\java.exe`，主类还写成 `com.smartedu.Application`（实际是 `SmartEduApplication`）——在任何机器上都跑不起来。
+- `smartedu-backend/build.bat` 硬编码 `C:\Users\mjj\.jdks\ms-17.0.17` 与 `D:\develop\apache-maven-3.9.10\bin\mvn.cmd`。
+- `DEPLOYMENT.md` / `README-Docker.md` / `DEPLOYMENT_GUIDE.md` 共 9 处引用 `docker-compose.yml`、`Dockerfile`、`deploy.sh`、`.env`，这些文件**在仓库里不存在**，且被 `.gitignore` 排除。
+- `smartedu-backend/org/springframework/ai/**` 下 5 个 `.class` 被提交进 git，又不在 Maven 源码路径内，属于既不影响构建也无任何作用的残留。
+
+---
+
+## 2. 强候选（有证据、可删除/可合并）
+
+### S1 删除整个 `/qa` 问答模块 —— 零生产消费者
+
+**证据**
+- 后端：`controller/QAController.java`（175 行，7 端点）→ `service/QaItemService.java`（255 行）→ `mapper/QaItemMapper.java`（14 行）→ `entity/QaItem.java`（119 行）。
+- 前端：`api/student.ts:67` 的 `qaApi`（8 个函数）、`api/teacher.ts:57` 的 `qaApi`（同 8 个函数，逐字重复）。
+- 调用点：`askQuestion / getQAList / getQADetail / answerQuestion / adoptAnswer / getMyQuestions / getHotQuestions / likeQA` 在 `views/`、`components/`、`layout/` 中出现 **0 次**。
+- 数据：`qa_items` 表只被 `init.sql`、`real.sql`、`schema.sql` 顺带创建，无业务写入方。
+
+**动作**：删除上述 4 个 Java 类 + 2 处 `qaApi` 块 + `qa_items` 建表语句；现有社区问答由 `/question-hall` 承担，能力不缺失。
+
+**收益**：约 640 行 Java + 约 60 行 TS（含重复块），少一张表、少一个 Controller 进入安全配置。
+
+### S1b 题库只读/导入 API 在 UI 上不可达（需产品确认后再删）
+
+**证据**
+- 后端：`QuestionController`（84 行，3 端点）、`QuestionImportController`（64 行）、`QuestionImportService`（105 行）。
+- 前端：`api/teacher.ts:19-56` 的 `questionApi` 四个成员 `getList / getDetail / getByIds / import` 在 `views/`、`components/` 中引用 **0 次**；`teacher.ts:45` 的导入调用就在这个死对象内部。
+- 但 `questions` 表仍可能由 SQL 种子数据提供，作业详情可能间接依赖题目记录 —— 因此这条不是纯删除，需要先确认题目数据来源。
+
+**动作**：若确认题目只由种子 SQL 提供，删除 253 行 Java + 38 行 TS；若要保留题库能力，则必须补上 UI（当前状态是"后端有、前端没有入口"）。
+
+---
+
+### S2 合并作业双实现（`QuickHomework` 的 4/5 端点无消费者）
+
+**证据**
+- `controller/QuickHomeworkController.java` 5 个端点。前端唯一下游是 `api/teacher.ts:103` 的 `fetch('/api/homework/teacher/quick-publish')`。
+- `/homework/student/list`、`/homework/student/detail/{id}`、`/homework/student/submit`、`/homework/student/submission/{homeworkId}` 在前端 **0 次**出现。
+- 它们调用的 `QuickHomeworkService.getStudentHomeworkList`（:187）、`getHomeworkDetail`（:266）、`submitWithFile`（:129）与 `StudentHomeworkService`（344 行）职责完全重叠；学生端页面 `views/student/Homework.vue` 实际调用 `/student/homework/*`。
+
+**动作**：保留 `quick-publish`（或把它并入 `TeacherHomeworkController`），删除其余 4 端点及其 service 方法；`QuickHomeworkService` 从 344 行收敛到 publish 一条路径。
+
+**收益**：约 300 行；若把 `quick-publish` 并入 `HomeworkService`，作业链路可从 4 个 service（合计 2048 行）收敛为 3 个。
+
+---
+
+### S3 备课模块是空壳，要么实现要么删
+
+**证据**
+- `controller/LessonPrepController.java`：7 个 `@GetMapping/@PostMapping`，7 处 `return Result.success(..., null)`，7 处 `// TODO`。
+- 前端 `api/teacher.ts:221` 的 `lessonPrepApi` 在 `views/` 中引用 **0 次**。
+- 没有对应 service 类（`grep LessonPrep` 仅命中 controller 自身）。
+
+**动作**：二选一——删除 7 个端点与 `lessonPrepApi`（106 + 20 行），或真正接入 service 并在 UI 落地。当前状态是最差的：对外宣称有、对内无人用。
+
+---
+
+### S4 三个"学生看板/学情"服务的边界合并
+
+**证据**
+- `StudentLearningController` 构造器一次注入三个 service：`StudentDashboardService`（493 行）、`StudentLearningDashboardService`（509 行）、`StudentLearningAnalysisService`（477 行）。
+- `/student/learning/dashboard/stats` 走第一个（:64），`/student/learning/dashboard` 走第二个（:86），`/student/learning/analysis` 走第三个（:475）——同属一个页面族。
+- 两个 dashboard 服务各自做一遍"取作业 + 取课程 + 取提交 + 算统计"，且共用 `DashboardStatsVO` / `StudentLearningDashboardVO` 两个近似 VO。
+
+**动作**：保留一个 `StudentLearningQueryService`，以"看板快照"为唯一入口；分析类查询独立成 `StudentAnalysisService`。预计合并 300~500 行重复的取数与聚合逻辑。
+
+---
+
+### S5 用一套迁移取代「33 个 SQL + 4 处启动 DDL」
+
+**证据**
+- `database/*.sql` 84 条 `CREATE TABLE` / 26 张表；`homework` 被 7 个文件建表、`homework_submissions` 被 6 个文件建表。
+- 启动时 DDL：`StudentLearningDashboardService:68-87`（建 `student_learning_notes`）、`StudentLearningAnalysisService:62`（建 `teacher_reminders`）、`ClassEvaluationService:88-159`（建 2 表 + 6 条 `ALTER`）、`StudentAiUsageLogService:24`（建 `student_ai_usage_logs`）。
+- 这 5 张表不出现在任何 `.sql` 中，说明 SQL 目录已经不是 schema 的全部真相。
+
+**动作**：引入 Flyway（pom 里已有 spring-boot-starter 生态，成本低），落一份 `V1__baseline.sql` 覆盖 26 张表；删除 33 个脚本里被 baseline 吸收的部分；删除 4 个 `@PostConstruct` 方法。保留一次性修数据脚本时统一前缀 `R__` 并在 README 写明执行顺序。
+
+**收益**：`database/` 从 3552 行降到一份可 review 的 baseline（约 600 行）+ 少量 data 脚本；启动期 DDL 约 120 行消失；"新环境跑不起来"这类问题根除。
+
+---
+
+### S6 删除构建残留与死配置
+
+| 对象 | 证据 | 收益 |
+|---|---|---|
+| `config/DataInitializer.java` | 106 行中 79 行是注释，唯一的 `@Bean` 在 `:21` 被注释，类体为空 | 106 行 |
+| `service/impl/NewsServiceImpl.java.bak` | git 已跟踪的编辑器备份文件（真正的 `NewsServiceImpl` 是 `NewsService` 的唯一实现并被 `NewsController:45` 注入，`.bak` 无人引用） | 757 行 |
+| `smartedu-backend/org/**/*.class` | 5 个 `.class` 不在 Maven source root，`run.bat`/`build.bat` 未引用，`mvn compile` 不依赖它们 | 二进制垃圾，删后构建仍通过（已验证） |
+| `build.bat` / `run.bat` 中的本机绝对路径 | `C:\Users\mjj\...`、`D:\develop\...` | 改为 `mvn spring-boot:run` 一行，或直接删除 |
+
+---
+
+### S7 前端助手组件二选一
+
+**证据**
+- `components/ai/AIChatAssistant.vue`（1135 行）与 `views/shared/SmartAssistant.vue`（940 行）共享 19 个同名成员（`sendMessage`、`clearHistory`、`handleFileSelect`、`formatTime`、`scrollToBottom`、`useAiChatStore`…），各自独有 11 / 13 个。
+- 两者同时出现在页面上：`layout/index.vue:4` 全局渲染 AIChatAssistant，`router/index.ts:65` 和 `:97` 又把 SmartAssistant 作为 `/student/assistant`、`/teacher/assistant` 页面。
+
+**动作**：保留一个组件，把差异（页面内嵌 vs 悬浮）抽成 prop；删除另一份以及它的路由页。
+
+**收益**：约 900~1000 行，且消除"同一页面两个 AI 入口"的交互歧义。
+
+---
+
+## 3. 中等候选（真实成本，但需要产品决策）
+
+- **AI 四套分析服务共用一套调用封装**：`AIAnalysisService`、`HomeworkAnalysisService`、`AIGradeService`、`StudentLearningAnalysisService` 合计 2082 行，各自 `new RestTemplate()`（`AIGradeService:38`、`HomeworkAnalysisService:72`）绕过 `RestTemplateConfig` 的超时配置，prompt 与 JSON 解析各写一遍。建议抽 `AiGateway` + 共享 prompt 模板，预计收敛 400 行。
+- **文件解析重复**：`ClassEvaluationService`（POI 读 xlsx）、`HomeworkAnalysisService`（POI/PDFBox）、`QuestionImportService`（PDFBox 读 pdf）三处都做"取文本 → 清洗"，可合并 `DocumentTextExtractor`，约 150 行。
+- **前端巨型单文件**：`views/home/Index.vue` 1613 行、`question-hall/Detail.vue` 1218 行、`student/Dashboard.vue` 1170 行、`auth/Login.vue` 816 + `Register.vue` 960 行（同构表单与样式）。拆组件是纯收益，但属于重构而非删除。
+- **文档收敛**：根目录 7 个 `.md`（1396 行）+ `docs/archive/` 14 个（3970 行）。`DEPLOYMENT.md`（376 行）、`README-Docker.md`（277 行）、`DEPLOYMENT_GUIDE.md`（119 行）讲同一件不存在的事；`PROJECT_SETUP.md` 与 `TESTING_GUIDE.md` 内容重叠。建议合并为 1 份 `DEPLOYMENT.md`，归档其余。
+
+---
+
+## 4. 顺带发现的真实缺陷（不是精简，但结构问题的直接后果）
+
+1. **`AIAnalysisController` 路径双前缀**：`@RequestMapping("/api/ai/analysis")` 叠加 `context-path: /api`，实际暴露为 `/api/api/ai/analysis/**`；而前端 `api/teacher.ts:242-254` 请求 `/api/ai/analysis/**` → 教师端分析页 5 个接口全部 404。
+2. **测试账号哈希是伪造的**：`database/schema.sql` 的 4 个种子 hash 与 `123456` 不匹配（实测 bcrypt 校验 false），`fix_users_password.sql` 同样是假 hash；只有 `database/update_password.sql` 的 `$2b$10$uVAfGG...` 有效。README 的"开箱即用"不成立。
+3. **CORS 全开 + 凭证**：`SecurityConfig` `allowedOriginPatterns("*")` 与 `allowCredentials(true)` 并存；`/ai/**`、`/actuator/**`、`/news/manual-update-dev` 均 `permitAll`。
+4. **构建门禁失效**：`npm run build`（含 `vue-tsc`）因 77 个类型错误失败，仓库靠 `build:skiptypes` 绕过，等于没有类型检查。
+5. **测试为零**：`src/test/java` 只有 `PasswordGenerator`、`UploadDirTest` 两个 `main()` 小工具，没有一条断言。
+
+---
+
+## 5. 建议的推进顺序
+
+1. **第一周（低风险、纯删除）**：S1 `/qa` 模块、S2 作业孤儿端点、S6 残留文件与 `.bat`、S7 助手二选一。合计可直接删除约 **2 700 行**，不改变任何在用的产品行为。
+2. **第二周（收敛边界）**：S4 看板服务合并、S3 备课模块决策、AI 四服务抽 `AiGateway`；同步修 1.1 的 `/api/api` 404 与测试账号 hash。
+3. **第三周（重建真相）**：S5 迁移体系 + baseline SQL；删除 4 处启动 DDL；补回 `docker-compose.yml`/`Dockerfile`；把 `npm run build` 恢复为门禁。
+
+每一步的验收标准都可以机械判定：被删符号在全仓 grep 为 0、`mvn compile` 与 `vite build` 通过、单条 SQL 能在空库建出全部 26 张表。
+
+---
+
+## 6. 执行记录（第一周，已落地）
+
+| 项 | 动作 | 命令级验证 |
+|---|---|---|
+| S1 `/qa` 模块 | 删除 `QAController`(175)、`QaItemService`(255)、`QaItem`(119)、`QaItemMapper`(14)；删除 `student.ts` 与 `teacher.ts` 两处 `qaApi`（含 8 个重复函数） | 全仓 grep `QaItem\|qaApi` = 0 |
+| S2 作业双实现 | `QuickHomeworkController` 138 → 67 行（删 4 个孤儿端点）；`QuickHomeworkService` 344 → 138 行（删 `submitWithFile`、`getStudentHomeworkList`、`getHomeworkDetail`，构造器去掉 3 个 Mapper） | `grep quickHomeworkService\.` 只剩 quick-publish 两处 |
+| S6 残留 | 删除 `DataInitializer`(106)、`NewsServiceImpl.java.bak`(373)、`org/**` 5 个 `.class`、`smartedu-backend/build.bat`、`run.bat` | `mvn compile` 通过 |
+| S6 脚本可移植 | `START_BACKEND.bat` 去掉 `C:\Users\mjj\.cursor\...` 硬编码，改为 `call mvn spring-boot:run` | diff 仅 2 增 5 删 |
+| S7 助手二选一 | 保留全局 `AIChatAssistant`；删除 `views/shared/SmartAssistant.vue`(940) 与 `/student/assistant`、`/teacher/assistant` 两条路由（侧边栏"智学助手"入口随之消失） | `vite build` 通过，`components.d.ts` 自动重生成 |
+
+**回归结果**：`mvn compile` exit 0；`vite build` exit 0；`vue-tsc` 错误 77 → 73（其余均为既有错误，与本次删除无关）。`git diff` 合计 **-2459 / +125** 行。
+
+**刻意留到第三周**：`database/*.sql` 里 `qa_items` 的建表语句（要随 baseline 一起处理，避免现在改坏已有库）；`docs/` 与 README 中 `/qa` 的残留描述；`npm run build` 的类型门禁（本周不碰，仍需先修 73 个错误）。
