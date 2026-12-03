@@ -1,4 +1,4 @@
-import { get, post, put } from '@/utils/request'
+import { get, post } from '@/utils/request'
 
 // ==================== Dashboard 相关接口 ====================
 
@@ -60,27 +60,6 @@ export function submitHomework(data: { homeworkId: number; answers: { questionId
 // 获取我的提交记录
 export function getMySubmission(homeworkId: number) {
   return get(`/student/homework/submission/${homeworkId}`)
-}
-
-// ==================== 问答相关接口 ====================
-
-export const qaApi = {
-  // 提问
-  askQuestion: (data: any) => post('/qa/ask', data),
-  // 获取问答列表
-  getQAList: (params?: any) => get('/qa/list', params),
-  // 获取问答详情
-  getQADetail: (id: number) => get(`/qa/${id}`),
-  // 回答问题 - 使用 URL 参数传递 content
-  answerQuestion: (id: number, content: string) => post(`/qa/${id}/answer?content=${encodeURIComponent(content)}`),
-  // 采纳答案
-  adoptAnswer: (id: number) => post(`/qa/${id}/adopt`),
-  // 获取我的提问
-  getMyQuestions: (params?: any) => get('/qa/my-questions', params),
-  // 获取热门问题
-  getHotQuestions: (params?: any) => get('/qa/hot-questions', params),
-  // 点赞
-  likeQA: (id: number) => post(`/qa/${id}/like`)
 }
 
 // ==================== 学情分析相关接口 ====================
