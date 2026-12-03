@@ -180,3 +180,30 @@
 **回归结果**：`mvn compile` exit 0；`vite build` exit 0；`vue-tsc` 错误 77 → 73（其余均为既有错误，与本次删除无关）。`git diff` 合计 **-2459 / +125** 行。
 
 **刻意留到第三周**：`database/*.sql` 里 `qa_items` 的建表语句（要随 baseline 一起处理，避免现在改坏已有库）；`docs/` 与 README 中 `/qa` 的残留描述；`npm run build` 的类型门禁（本周不碰，仍需先修 73 个错误）。
+
+---
+
+## 7. 执行记录（第二批，PR #2）
+
+- 删除 `/qa` 遗留的 `QARequest`、`QADetailVO`
+- 删除 0 引用的 `NewsVO`、`HomeworkSubmitDTO`、`StudentAnalysisVO`
+- 删除无人注入的 `KnowledgeRelation` / `LearningAnalytics` / `LearningResource` 三对 entity + mapper
+- 删除备课空壳 `LessonPrepController`（7 端点全 `return null`）与 `lessonPrepApi`，连带 `LearningResourceVO`
+- 删除前端 14 个零调用函数
+- 删除 `deploy.ps1` / `redeploy*.ps1` 与 `database/*.bat` 8 个一次性脚本、`HashGenerator.java`
+
+回归：`mvn compile` 通过，`vite build` 通过，`vue-tsc` 73（与删除前一致）。
+
+## 8. 执行记录（第三批，本轮）
+
+- 删除题库读写/导入链路：`QuestionController`、`QuestionImportController`、`QuestionImportService`、
+  `QuestionMapper`、`Question` 实体、`questionApi`（`questions` 表 0 行、前端 0 调用）
+- 删除从未被赋值的 `HomeworkDetailVO.questions` / `questionCount` / `QuestionBrief`
+- `types/student.ts` 从 20 个类型收敛到 6 个在用的 Learning 类型
+- 文档收敛：删除 `docs/archive/`（13 个）、`DEPLOYMENT.md`、`DEPLOYMENT_GUIDE.md`、
+  `README-Docker.md`、`PROJECT_SETUP.md`、`TESTING_GUIDE.md`、`smartedu-ui/AI_AGENT_README.md`、
+  `database/README_*.md`（共 20 个，约 4800 行）
+- README 修正：前端端口 3000、可用账号（admin / mjj / mjj1）、VS Code F5 启动说明
+
+刻意未动：`database/` 下 33 个 SQL 脚本（是当前唯一的建库来源，需先有 baseline 才能删）、
+三个学生看板服务的合并（属于重构，需要先定数据口径）。

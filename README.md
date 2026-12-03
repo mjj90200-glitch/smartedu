@@ -66,12 +66,10 @@ SmartEdu-Platform/
 
 ## 快速开始
 
-详细测试指南请查看 [TESTING_GUIDE.md](./TESTING_GUIDE.md)
-
-### 数据库初始化
-```bash
-mysql -u root -p < database/schema.sql
-```
+### 数据库
+本机已有 `smartedu_platform` 库可直接使用；从零初始化请参考 `database/` 下的脚本
+（`schema.sql` 只覆盖基础表，完整 baseline 待补）。
+连接信息通过环境变量注入，本地可写在 `.vscode/backend.env`。
 
 ### 后端启动
 ```bash
@@ -86,7 +84,11 @@ cd smartedu-ui
 npm install
 npm run dev
 ```
-访问 http://localhost:5173
+访问 http://localhost:3000
+
+### 在 VS Code 里一键启动
+打开项目后按 `F5` 启动前端；需要后端时在 Run and Debug 里选
+「后端 · Spring Boot」或「全栈 · 后端 + 前端」。
 
 ## 核心功能
 
@@ -99,16 +101,17 @@ npm run dev
 ### 教师端
 - 作业自动批改
 - 学情分析报告
-- 智能备课资源推荐
 - 课堂效果评估
 
 ## 测试账号
 
 | 用户名 | 密码 | 角色 |
 |--------|------|------|
-| student001 | 123456 | 学生 |
-| teacher001 | 123456 | 教师 |
-| admin001 | 123456 | 管理员 |
+| admin | 123456 | 管理员 |
+| mjj | 123456 | 教师 |
+| mjj1 | 123456 | 学生 |
+
+> 初始导入的 `student001` / `teacher001` / `admin001` 密码哈希无效，暂不可登录。
 
 ## 开发团队
 

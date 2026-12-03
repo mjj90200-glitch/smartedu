@@ -15,44 +15,6 @@ export const courseApi = {
     post('/course/create', data)
 }
 
-// 题目相关
-export const questionApi = {
-  // 获取题目列表
-  getList: (params?: { courseId?: number; questionType?: string; difficultyLevel?: number; pageNum?: number; pageSize?: number }) =>
-    get('/question/list', params),
-  // 获取题目详情
-  getDetail: (id: number) => get(`/question/${id}`),
-  // 批量获取题目
-  getByIds: (ids: string) => get('/question/by-ids', { ids }),
-  // 导入题目文件
-  import: async (file: File, courseId: number) => {
-    // 从 localStorage 获取 token
-    const userStoreJson = localStorage.getItem('smartedu_user')
-    let token = ''
-    if (userStoreJson) {
-      try {
-        const userStore = JSON.parse(userStoreJson)
-        token = userStore.token || ''
-      } catch (e) {
-        console.error('解析用户 store 失败:', e)
-      }
-    }
-
-    const formData = new FormData()
-    formData.append('file', file)
-    formData.append('courseId', String(courseId))
-
-    const response = await fetch('/api/teacher/question/import', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`
-      },
-      body: formData
-    })
-    return response.json()
-  }
-}
-
 // 教师作业相关
 export const homeworkApi = {
   // 创建作业
