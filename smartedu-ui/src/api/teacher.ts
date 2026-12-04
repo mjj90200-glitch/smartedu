@@ -42,7 +42,7 @@ export const homeworkApi = {
       }
     }
 
-    const response = await fetch('/api/homework/teacher/quick-publish', {
+    const response = await fetch('/api/teacher/homework/quick-publish', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${token}`

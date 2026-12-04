@@ -10,12 +10,21 @@ import com.smartedu.mapper.*;
 import com.smartedu.vo.HomeworkDetailVO;
 import com.smartedu.vo.HomeworkStatisticsVO;
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.math.RoundingMode;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -25,6 +34,11 @@ import java.util.stream.Collectors;
  */
 @Service
 public class HomeworkService extends ServiceImpl<HomeworkMapper, Homework> {
+
+    private static final Logger logger = LoggerFactory.getLogger(HomeworkService.class);
+
+    @Value("${file.upload-dir:uploads}")
+    private String uploadDir;
 
     private final HomeworkSubmissionMapper submissionMapper;
     private final CourseMapper courseMapper;
@@ -772,4 +786,83 @@ public class HomeworkService extends ServiceImpl<HomeworkMapper, Homework> {
 
         return vo;
     }
+    /**
+     * 上传文档直接发布作业（原 QuickHomework 流程）
+     */
+    @Transactional
+    public Map<String, Object> publishWithDocument(MultipartFile file, String title, Long courseId,
+                                                   String description, String startTime, String endTime,
+                                                   Long teacherId) throws IOException {
+        String attachmentUrl = saveUploadFile(file, "homework");
+        String attachmentName = file.getOriginalFilename();
+
+        Homework homework = new Homework();
+        homework.setTitle(title);
+        homework.setDescription(description != null ? description : "");
+        homework.setCourseId(courseId);
+        homework.setTeacherId(teacherId);
+        homework.setQuestionIds("");
+        homework.setAttachmentUrl(attachmentUrl);
+        homework.setAttachmentName(attachmentName);
+        homework.setTotalScore(new BigDecimal("100"));
+        homework.setPassScore(new BigDecimal("60"));
+
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+        if (startTime != null && !startTime.isEmpty()) {
+            homework.setStartTime(LocalDateTime.parse(startTime, formatter));
+        } else {
+            homework.setStartTime(LocalDateTime.now());
+        }
+        if (endTime != null && !endTime.isEmpty()) {
+            homework.setEndTime(LocalDateTime.parse(endTime, formatter));
+        } else {
+            homework.setEndTime(LocalDateTime.now().plusDays(7));
+        }
+
+        homework.setSubmitLimit(0);
+        homework.setTimeLimitMinutes(0);
+        homework.setAutoGrade(0);
+        homework.setStatus(1);
+
+        baseMapper.insert(homework);
+
+        Long homeworkId = homework.getId();
+        logger.info("作业发布成功，homeworkId={}，标题={}", homeworkId, homework.getTitle());
+        try {
+            homeworkAnalysisService.generateAnalysisAsync(homeworkId);
+            logger.info("已触发 AI 解析异步任务，homeworkId={}", homeworkId);
+        } catch (Exception e) {
+            logger.error("触发 AI 解析失败：{}", e.getMessage(), e);
+        }
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("id", homework.getId());
+        result.put("title", homework.getTitle());
+        result.put("attachmentUrl", homework.getAttachmentUrl());
+        result.put("attachmentName", homework.getAttachmentName());
+        result.put("message", "作业发布成功");
+        return result;
+    }
+
+    /**
+     * 保存上传文件，返回可访问的相对路径
+     */
+    private String saveUploadFile(MultipartFile file, String type) throws IOException {
+        String projectDir = System.getProperty("user.dir");
+        String datePath = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy/MM/dd"));
+        Path dirPath = Paths.get(projectDir, uploadDir, type, datePath);
+        Files.createDirectories(dirPath);
+
+        String originalFilename = file.getOriginalFilename();
+        String extension = originalFilename != null && originalFilename.contains(".")
+            ? originalFilename.substring(originalFilename.lastIndexOf("."))
+            : "";
+        String newFilename = UUID.randomUUID() + extension;
+
+        Path filePath = dirPath.resolve(newFilename);
+        file.transferTo(filePath.toAbsolutePath().toFile());
+
+        return "/uploads/" + type + "/" + datePath + "/" + newFilename;
+    }
+
 }

@@ -7,7 +7,7 @@ import com.smartedu.entity.HomeworkSubmission;
 import com.smartedu.mapper.CourseMapper;
 import com.smartedu.mapper.HomeworkMapper;
 import com.smartedu.mapper.HomeworkSubmissionMapper;
-import com.smartedu.service.QuickHomeworkService;
+import com.smartedu.service.HomeworkService;
 import com.smartedu.service.StudentHomeworkService;
 import com.smartedu.vo.StudentHomeworkVO;
 import org.slf4j.Logger;
@@ -39,18 +39,18 @@ public class HomeworkAgentTools {
     private static final Logger logger = LoggerFactory.getLogger(HomeworkAgentTools.class);
 
     private final StudentHomeworkService studentHomeworkService;
-    private final QuickHomeworkService quickHomeworkService;
+    private final HomeworkService homeworkService;
     private final HomeworkMapper homeworkMapper;
     private final HomeworkSubmissionMapper submissionMapper;
     private final CourseMapper courseMapper;
 
     public HomeworkAgentTools(StudentHomeworkService studentHomeworkService,
-                              QuickHomeworkService quickHomeworkService,
+                              HomeworkService homeworkService,
                               HomeworkMapper homeworkMapper,
                               HomeworkSubmissionMapper submissionMapper,
                               CourseMapper courseMapper) {
         this.studentHomeworkService = studentHomeworkService;
-        this.quickHomeworkService = quickHomeworkService;
+        this.homeworkService = homeworkService;
         this.homeworkMapper = homeworkMapper;
         this.submissionMapper = submissionMapper;
         this.courseMapper = courseMapper;
@@ -126,7 +126,7 @@ public class HomeworkAgentTools {
             }
 
             MultipartFile docFile = new UrlBackedMultipartFile(request.fileUrl);
-            Map<String, Object> publishResult = quickHomeworkService.quickPublish(
+            Map<String, Object> publishResult = homeworkService.publishWithDocument(
                 docFile,
                 request.title,
                 request.courseId,
