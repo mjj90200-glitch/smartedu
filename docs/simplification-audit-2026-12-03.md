@@ -320,3 +320,24 @@
   （Mockito subclass mock maker，不依赖 Spring 上下文与数据库）
 
 验证：`mvn test` 6/6 通过；隔离副本实测分页字段、405/400、匿名访问 `/ai/**` 返回 403。
+
+## 17. 执行记录（第十二批：扁平响应转 VO）
+
+把「控制器自己拼 Map」的 8 个扁平分页/结果端点改为 VO，JSON 字段保持不变：
+
+- `HomeworkPublishVO`：quick-publish
+- `AutoGradeResultVO`：auto-grade
+- `HomeworkAiAnalysisVO`：AI 解析内容
+- `RemindResultVO`：学习提醒
+- `NewsUpdateResultVO` / `NewsSaveResultVO`：新闻抓取 / 保存
+- `LikeResultVO`：帖子、回复点赞
+
+保留 Map 的端点及原因：
+- 课堂评估 overview/save/import：返回 `course/session/summary/students/insights` 嵌套结构，
+  转换需要一套嵌套 VO，收益低于风险
+- 教师学情 overview / 学生详情：同上（嵌套且字段随统计口径变化）
+- 学生端 error-questions / recommend-questions / analysis / courses / reminders：
+  服务层返回 `List<Map>` 或动态键集合，硬套 VO 是伪精确
+- AI 对话与分析（8 个）：返回由模型生成，结构不稳定
+
+验证：`mvn test` 6/6；隔离副本实测 quick-publish / ai-analysis / 点赞的响应字段与改造前一致。

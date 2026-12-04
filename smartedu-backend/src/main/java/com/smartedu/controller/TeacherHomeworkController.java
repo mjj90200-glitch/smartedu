@@ -6,7 +6,11 @@ import com.smartedu.common.result.Result;
 import com.smartedu.security.JwtAuthenticationToken;
 import com.smartedu.service.HomeworkAnalysisService;
 import com.smartedu.service.HomeworkService;
+import com.smartedu.vo.AutoGradeResultVO;
+import com.smartedu.vo.HomeworkAiAnalysisVO;
 import com.smartedu.vo.HomeworkDetailVO;
+import com.smartedu.vo.HomeworkPublishVO;
+import com.smartedu.vo.RemindResultVO;
 import com.smartedu.vo.HomeworkStatisticsVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -17,6 +21,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -53,7 +58,7 @@ public class TeacherHomeworkController {
 
     @PostMapping("/quick-publish")
     @Operation(summary = "上传文档直接发布作业", description = "读取文档创建作业并立即发布，同时异步生成 AI 解析")
-    public Result<Map<String, Object>> publishWithDocument(
+    public Result<HomeworkPublishVO> publishWithDocument(
             @RequestParam("file") MultipartFile file,
             @RequestParam("title") String title,
             @RequestParam("courseId") Long courseId,
@@ -66,9 +71,16 @@ public class TeacherHomeworkController {
                 return Result.forbidden("只有教师可以发布作业");
             }
             Long teacherId = getUserId(userDetails);
-            Map<String, Object> result = homeworkService.publishWithDocument(
+            Map<String, Object> published = homeworkService.publishWithDocument(
                     file, title, courseId, description, startTime, endTime, teacherId);
-            return Result.success("发布成功", result);
+
+            HomeworkPublishVO vo = new HomeworkPublishVO();
+            vo.setId((Long) published.get("id"));
+            vo.setTitle((String) published.get("title"));
+            vo.setAttachmentUrl((String) published.get("attachmentUrl"));
+            vo.setAttachmentName((String) published.get("attachmentName"));
+            vo.setMessage((String) published.get("message"));
+            return Result.success("发布成功", vo);
         } catch (Exception e) {
             return Result.error("发布失败: " + e.getMessage());
         }
@@ -98,13 +110,17 @@ public class TeacherHomeworkController {
 
     @PostMapping("/{id}/auto-grade")
     @Operation(summary = "AI 批改作业", description = "使用 AI 自动批改学生提交")
-    public Result<Object> autoGradeHomework(
+    public Result<AutoGradeResultVO> autoGradeHomework(
             @PathVariable Long id,
             @AuthenticationPrincipal UserDetails userDetails) {
         try {
             Long teacherId = getUserId(userDetails);
             Map<String, Object> result = homeworkService.autoGradeHomework(id, teacherId);
-            return Result.success("自动批改完成", result);
+
+            AutoGradeResultVO vo = new AutoGradeResultVO();
+            vo.setGradedCount((Integer) result.get("gradedCount"));
+            vo.setMessage((String) result.get("message"));
+            return Result.success("自动批改完成", vo);
         } catch (Exception e) {
             org.slf4j.Logger logger = org.slf4j.LoggerFactory.getLogger(TeacherHomeworkController.class);
             logger.error("AI 批改作业失败：homeworkId={}, error={}", id, e.getMessage(), e);
@@ -126,10 +142,17 @@ public class TeacherHomeworkController {
 
     @GetMapping("/{id}/ai-analysis")
     @Operation(summary = "获取 AI 解析内容", description = "获取作业的 AI 解析内容，用于教师审核")
-    public Result<Object> getAiAnalysis(@PathVariable Long id) {
+    public Result<HomeworkAiAnalysisVO> getAiAnalysis(@PathVariable Long id) {
         try {
             Map<String, Object> analysis = homeworkAnalysisService.getAnalysis(id);
-            return Result.success("获取成功", analysis);
+
+            HomeworkAiAnalysisVO vo = new HomeworkAiAnalysisVO();
+            vo.setHomeworkId((Long) analysis.get("homeworkId"));
+            vo.setTitle((String) analysis.get("title"));
+            vo.setAiAnalysisStatus((Integer) analysis.get("aiAnalysisStatus"));
+            vo.setAiAnalysisContent((String) analysis.get("aiAnalysisContent"));
+            vo.setTeacherEditedAnalysis((String) analysis.get("teacherEditedAnalysis"));
+            return Result.success("获取成功", vo);
         } catch (Exception e) {
             return Result.error(e.getMessage());
         }
@@ -196,7 +219,7 @@ public class TeacherHomeworkController {
 
     @PostMapping("/analysis/remind")
     @Operation(summary = "提醒学生关注学习情况")
-    public Result<Map<String, Object>> remindStudents(
+    public Result<RemindResultVO> remindStudents(
             @RequestBody Map<String, Object> body,
             @AuthenticationPrincipal UserDetails userDetails) {
         Long teacherId = getUserId(userDetails);
@@ -222,7 +245,13 @@ public class TeacherHomeworkController {
             studentIds,
             message
         );
-        return Result.success("提醒成功", result);
+
+        RemindResultVO vo = new RemindResultVO();
+        vo.setCourseId((Long) result.get("courseId"));
+        vo.setRemindedCount((Integer) result.get("remindedCount"));
+        vo.setStudentNames((List<String>) result.get("studentNames"));
+        vo.setMessage((String) result.get("message"));
+        return Result.success("提醒成功", vo);
     }
 
     private Long getUserId(UserDetails userDetails) {

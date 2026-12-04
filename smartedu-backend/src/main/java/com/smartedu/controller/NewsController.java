@@ -3,6 +3,8 @@ package com.smartedu.controller;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.smartedu.common.result.Result;
 import com.smartedu.entity.News;
+import com.smartedu.vo.NewsSaveResultVO;
+import com.smartedu.vo.NewsUpdateResultVO;
 import com.smartedu.service.NewsService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -110,16 +112,14 @@ public class NewsController {
     @PostMapping("/manual-update")
     @Operation(summary = "手动触发新闻更新", description = "立即从外部 API 抓取最新新闻（仅管理员）")
     @PreAuthorize("hasRole('ADMIN')")  // 仅管理员可调用
-    public Result<Map<String, Object>> manualUpdate() {
-        // 调用服务层方法抓取并保存新闻
+    public Result<NewsUpdateResultVO> manualUpdate() {
         int savedCount = newsService.fetchAndSaveTechNews();
 
-        // 构建返回结果
-        Map<String, Object> result = new HashMap<>();
-        result.put("savedCount", savedCount);
-        result.put("message", savedCount > 0 ? "成功新增 " + savedCount + " 条新闻" : "没有新增新闻");
+        NewsUpdateResultVO vo = new NewsUpdateResultVO();
+        vo.setSavedCount(savedCount);
+        vo.setMessage(savedCount > 0 ? "成功新增 " + savedCount + " 条新闻" : "没有新增新闻");
 
-        return Result.success("新闻更新完成", result);
+        return Result.success("新闻更新完成", vo);
     }
 
     /**
@@ -237,15 +237,15 @@ public class NewsController {
     @PostMapping("/save")
     @Operation(summary = "管理后台 - 保存新闻", description = "新增或更新新闻（仅管理员）")
     @PreAuthorize("hasRole('ADMIN')")
-    public Result<Map<String, Object>> saveNews(@RequestBody News news) {
+    public Result<NewsSaveResultVO> saveNews(@RequestBody News news) {
         boolean success;
-        Map<String, Object> result = new HashMap<>();
 
         // 如果 imageUrl 为空或空白，设置默认图片
         if (news.getImageUrl() == null || news.getImageUrl().trim().isEmpty()) {
             news.setImageUrl(getDefaultTechImage());
         }
 
+        NewsSaveResultVO vo = new NewsSaveResultVO();
         if (news.getId() == null) {
             // 新增
             news.setCreateTime(java.time.LocalDateTime.now());
@@ -254,7 +254,7 @@ public class NewsController {
                 news.setIsManual(1); // 手动添加
             }
             success = newsService.save(news);
-            result.put("id", news.getId());
+            vo.setId(news.getId());
         } else {
             // 更新
             news.setUpdateTime(java.time.LocalDateTime.now());
@@ -262,7 +262,7 @@ public class NewsController {
         }
 
         if (success) {
-            return Result.success("保存成功", result);
+            return Result.success("保存成功", vo);
         } else {
             return Result.error("保存失败");
         }
