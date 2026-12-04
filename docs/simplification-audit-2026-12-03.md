@@ -341,3 +341,18 @@
 - AI 对话与分析（8 个）：返回由模型生成，结构不稳定
 
 验证：`mvn test` 6/6；隔离副本实测 quick-publish / ai-analysis / 点赞的响应字段与改造前一致。
+
+## 18. 执行记录（第十三批：DeepSeek 接入 + 全链路 E2E）
+
+- AI 默认配置切换到 DeepSeek（`AI_BASE_URL` / `AI_ENDPOINT` / `AI_MODEL` 环境变量），
+  `AIGradeService` 从阿里云原生格式改为 OpenAI 兼容格式
+- 修复 `/auth/info`：原实现把 username 当用户 ID 解析，真实账号全部报「用户 ID 格式错误」
+- 修复 `AIAnalysisController`、`NewsController` 中 `(Long)/(Integer)` 强转 JSON 数字导致的
+  `ClassCastException`（教学建议、批量改新闻类型）
+- `GlobalExceptionHandler` 增加缺少必填参数 → 400
+- 新增 `scripts/e2e-smoke.py`：覆盖 66 项端到端检查（登录、课程、作业发布/提交/AI 批改/
+  AI 解析、学情、问答大厅、视频、新闻、课堂评估、AI 分析、Actuator）
+- 文档：`AI_CONFIG.md` 改为 DeepSeek 说明，README 增加 E2E 用法
+
+E2E 结果：66/66 通过；DeepSeek 实际生成了作业解析内容与批改评语。
+测试数据保留一套 `E2E-` 前缀数据（课程、作业、提交、帖子、视频）。

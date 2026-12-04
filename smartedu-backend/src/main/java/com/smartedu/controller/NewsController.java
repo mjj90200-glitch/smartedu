@@ -355,7 +355,8 @@ public class NewsController {
     @PreAuthorize("hasRole('ADMIN')")
     public Result<Void> batchUpdateNewsType(@RequestBody Map<String, Object> params) {
         List<Long> ids = (List<Long>) params.get("ids");
-        Integer newsType = (Integer) params.get("newsType");
+        Object newsTypeValue = params.get("newsType");
+        Integer newsType = newsTypeValue instanceof Number ? ((Number) newsTypeValue).intValue() : null;
 
         if (ids == null || ids.isEmpty()) {
             return Result.error("新闻 ID 列表不能为空");

@@ -105,6 +105,18 @@ docker compose up -d --build
 - MySQL：宿主映射 3307（避免和本机 3306 冲突），首次启动自动执行 `database/schema.sql`
 - 停止：`docker compose down`（加 `-v` 会连同数据库数据一起删除）
 
+## 端到端测试
+
+```bash
+python3 scripts/e2e-smoke.py
+# 指定后端地址：
+E2E_BASE_URL=http://localhost:18080/api python3 scripts/e2e-smoke.py
+```
+
+脚本会用 `admin` / `teacher001` / `student001`（密码均 `123456`）跑通登录、课程、
+作业发布与提交、AI 批改与解析、学情分析、问答大厅、视频、新闻、课堂评估等约 66 项检查，
+并创建 `E2E-` 前缀的测试数据。需要后端已启动并配置好 AI Key（见 `AI_CONFIG.md`）。
+
 ## 核心功能
 
 ### 学生端

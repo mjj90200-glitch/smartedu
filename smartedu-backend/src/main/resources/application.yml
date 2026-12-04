@@ -16,14 +16,14 @@ spring:
   ai:
     openai:
       api-key: ${AI_API_KEY:}
-      base-url: ${AI_BASE_URL:https://ark.cn-beijing.volces.com/api/coding/v3}
+      base-url: ${AI_BASE_URL:https://api.deepseek.com}
       # 确保添加此配置
       enabled: true
       # 连接超时设置
       timeout: 30000
       chat:
         options:
-          model: ${AI_MODEL:doubao-seed-2.0-pro}
+          model: ${AI_MODEL:deepseek-chat}
           temperature: 0.7
       # 禁用不需要的功能
       audio:
@@ -154,7 +154,7 @@ ai:
     # API Key（从火山引擎控制台获取，通过环境变量注入，不得写入代码库）
     api-key: ${AI_API_KEY:}
     # 模型名称（火山 Coding Plan 支持的模型）
-    model: ${AI_MODEL:doubao-seed-2.0-pro}
+    model: ${AI_MODEL:deepseek-chat}
     # OpenAI 兼容端点（火山 Coding Plan 专用）
-    endpoint: https://ark.cn-beijing.volces.com/api/coding/v3
+    endpoint: ${AI_ENDPOINT:https://api.deepseek.com/v1/chat/completions}
 

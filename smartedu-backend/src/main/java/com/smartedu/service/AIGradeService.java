@@ -155,17 +155,19 @@ public class AIGradeService {
      */
     private String callBailianAPI(String prompt) {
         try {
+            // OpenAI 兼容格式（DeepSeek / 火山方舟 / 百炼兼容模式均适用）
             Map<String, Object> requestBody = new HashMap<>();
             requestBody.put("model", model);
 
-            Map<String, String> input = new HashMap<>();
-            input.put("prompt", prompt);
-            requestBody.put("input", input);
+            List<Map<String, String>> messages = new ArrayList<>();
+            Map<String, String> userMessage = new HashMap<>();
+            userMessage.put("role", "user");
+            userMessage.put("content", prompt);
+            messages.add(userMessage);
+            requestBody.put("messages", messages);
 
-            Map<String, Object> parameters = new HashMap<>();
-            parameters.put("temperature", 0.3);
-            parameters.put("max_tokens", 500);
-            requestBody.put("parameters", parameters);
+            requestBody.put("temperature", 0.3);
+            requestBody.put("max_tokens", 500);
 
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
@@ -206,14 +208,14 @@ public class AIGradeService {
             logger.info("AI 原始响应：{}", response);
 
             JsonNode rootNode = objectMapper.readTree(response);
-            JsonNode outputNode = rootNode.path("output").path("text");
+            JsonNode contentNode = rootNode.path("choices").path(0).path("message").path("content");
 
-            if (!outputNode.isTextual()) {
+            if (!contentNode.isTextual()) {
                 logger.warn("AI 返回格式异常");
                 return result;
             }
 
-            String aiResponseText = outputNode.asText().trim();
+            String aiResponseText = contentNode.asText().trim();
             logger.info("AI 批改内容：{}", aiResponseText);
 
             // 提取 JSON 部分
