@@ -2,6 +2,7 @@ package com.smartedu.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.smartedu.common.result.PageResult;
+import com.smartedu.vo.LikeResultVO;
 import com.smartedu.common.result.Result;
 import com.smartedu.security.JwtAuthenticationToken;
 import com.smartedu.service.QuestionHallService;
@@ -174,7 +175,7 @@ public class QuestionHallController {
      */
     @PostMapping("/topics/{id}/like")
     @Operation(summary = "点赞帖子", description = "点赞或取消点赞")
-    public Result<Map<String, Object>> likeTopic(
+    public Result<LikeResultVO> likeTopic(
             @PathVariable Long id,
             @AuthenticationPrincipal UserDetails userDetails) {
 
@@ -185,11 +186,11 @@ public class QuestionHallController {
 
         boolean isLiked = questionHallService.likeTopic(id, userId);
 
-        Map<String, Object> result = new HashMap<>();
-        result.put("isLiked", isLiked);
-        result.put("message", isLiked ? "点赞成功" : "取消点赞");
+        LikeResultVO vo = new LikeResultVO();
+        vo.setIsLiked(isLiked);
+        vo.setMessage(isLiked ? "点赞成功" : "取消点赞");
 
-        return Result.success(result);
+        return Result.success(vo);
     }
 
     // ==================== 回复接口 ====================
@@ -262,7 +263,7 @@ public class QuestionHallController {
      */
     @PostMapping("/replies/{id}/like")
     @Operation(summary = "点赞回复", description = "点赞或取消点赞")
-    public Result<Map<String, Object>> likeReply(
+    public Result<LikeResultVO> likeReply(
             @PathVariable Long id,
             @AuthenticationPrincipal UserDetails userDetails) {
 
@@ -273,11 +274,11 @@ public class QuestionHallController {
 
         boolean isLiked = questionHallService.likeReply(id, userId);
 
-        Map<String, Object> result = new HashMap<>();
-        result.put("isLiked", isLiked);
-        result.put("message", isLiked ? "点赞成功" : "取消点赞");
+        LikeResultVO vo = new LikeResultVO();
+        vo.setIsLiked(isLiked);
+        vo.setMessage(isLiked ? "点赞成功" : "取消点赞");
 
-        return Result.success(result);
+        return Result.success(vo);
     }
 
     // ==================== 工具方法 ====================
