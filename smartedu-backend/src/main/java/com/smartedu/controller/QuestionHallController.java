@@ -1,6 +1,7 @@
 package com.smartedu.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.smartedu.common.result.PageResult;
 import com.smartedu.common.result.Result;
 import com.smartedu.security.JwtAuthenticationToken;
 import com.smartedu.service.QuestionHallService;
@@ -47,7 +48,7 @@ public class QuestionHallController {
      */
     @GetMapping("/topics")
     @Operation(summary = "获取帖子列表", description = "分页查询帖子列表，支持分类和关键词筛选")
-    public Result<Map<String, Object>> getTopicList(
+    public Result<PageResult<TopicListVO>> getTopicList(
             @Parameter(description = "分类：QUESTION-提问, DISCUSSION-讨论, SHARE-分享")
             @RequestParam(required = false) String category,
             @Parameter(description = "搜索关键词")
@@ -63,13 +64,7 @@ public class QuestionHallController {
         Long currentUserId = getUserId(userDetails);
         Page<TopicListVO> page = questionHallService.getTopicList(category, keyword, status, pageNum, pageSize, currentUserId);
 
-        Map<String, Object> result = new HashMap<>();
-        result.put("list", page.getRecords());
-        result.put("total", page.getTotal());
-        result.put("pageNum", pageNum);
-        result.put("pageSize", pageSize);
-
-        return Result.success("获取成功", result);
+        return Result.success("获取成功", PageResult.from(page));
     }
 
     /**

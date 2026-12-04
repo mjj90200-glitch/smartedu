@@ -306,3 +306,17 @@
 
 验证：`/dashboard/stats` 返回 404；`/dashboard`、`/dashboard/note`、`/analysis`、
 `/reminders`、`/knowledge-graph` 均 200。
+
+## 16. 执行记录（第十一批：调试端点、分页统一、后端测试）
+
+- 删除 5 个调试/测试端点：`/news/test-api`、`/news/test-parse`、
+  `/news/manual-update-dev`、`/teacher/homework/{id}/ai-analysis/test|debug`
+- 收紧安全规则：`/news/manual-update-dev` 与 `/ai/**` 不再 `permitAll`
+- 新增 `common/result/PageResult<T>`，4 个列表接口统一返回
+  `list/total/pageNum/pageSize`；`/news/admin/list` 仍是 `records`，保持前端契约不变
+- `GlobalExceptionHandler` 增加 `MethodArgumentTypeMismatchException`（400）与
+  `HttpRequestMethodNotSupportedException`（405），不再被兜底成 500
+- 新增后端测试：`PageResultTest`、`JwtUtilTest`、`HomeworkServicePublishTest`
+  （Mockito subclass mock maker，不依赖 Spring 上下文与数据库）
+
+验证：`mvn test` 6/6 通过；隔离副本实测分页字段、405/400、匿名访问 `/ai/**` 返回 403。

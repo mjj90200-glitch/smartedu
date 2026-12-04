@@ -130,20 +130,6 @@ public class NewsController {
      *
      * @return 返回本次更新的新闻数量
      */
-    @PostMapping("/manual-update-dev")
-    @Operation(summary = "手动触发新闻更新（开发测试）", description = "立即抓取新闻，无需管理员权限（仅限开发环境）")
-    public Result<Map<String, Object>> manualUpdateDev() {
-        // 调用服务层方法抓取并保存新闻
-        int savedCount = newsService.fetchAndSaveTechNews();
-
-        // 构建返回结果
-        Map<String, Object> result = new HashMap<>();
-        result.put("savedCount", savedCount);
-        result.put("message", savedCount > 0 ? "成功新增 " + savedCount + " 条新闻" : "没有新增新闻");
-
-        return Result.success("新闻更新完成", result);
-    }
-
     /**
      * 删除新闻
      *
@@ -184,53 +170,9 @@ public class NewsController {
     /**
      * 测试 RSS 连接
      */
-    @GetMapping("/test-api")
-    @Operation(summary = "测试 RSS 连接", description = "测试 IT 之家 RSS 是否可访问")
-    public Result<Map<String, Object>> testApi() {
-        Map<String, Object> result = new HashMap<>();
-        try {
-            String rssUrl = "https://www.ithome.com/rss/";
-            long start = System.currentTimeMillis();
-            String response = restTemplate.getForObject(rssUrl, String.class);
-            long elapsed = System.currentTimeMillis() - start;
-            result.put("status", "success");
-            result.put("elapsed", elapsed);
-            result.put("responseLength", response != null ? response.length() : 0);
-            result.put("response", response != null ? response.substring(0, Math.min(500, response.length())) : "");
-            return Result.success(result);
-        } catch (Exception e) {
-            result.put("status", "error");
-            result.put("message", e.getMessage());
-            return Result.success(result);
-        }
-    }
-
     /**
      * 测试 RSS 解析
      */
-    @GetMapping("/test-parse")
-    @Operation(summary = "测试 RSS 解析", description = "测试 IT 之家 RSS 解析功能")
-    public Result<Map<String, Object>> testParse() {
-        Map<String, Object> result = new HashMap<>();
-        try {
-            String rssUrl = "https://www.ithome.com/rss/";
-            String rssContent = restTemplate.getForObject(rssUrl, String.class);
-
-            // 调用服务层解析方法
-            int count = newsService.fetchAndSaveTechNews();
-
-            result.put("status", "success");
-            result.put("message", "解析成功");
-            result.put("savedCount", count);
-            return Result.success(result);
-        } catch (Exception e) {
-            result.put("status", "error");
-            result.put("message", e.getMessage());
-            result.put("trace", e.toString());
-            return Result.success(result);
-        }
-    }
-
     /**
      * 管理后台 - 获取新闻列表（分页）
      * <p>

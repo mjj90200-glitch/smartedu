@@ -1,6 +1,7 @@
 package com.smartedu.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.smartedu.common.result.PageResult;
 import com.smartedu.common.result.Result;
 import com.smartedu.security.JwtAuthenticationToken;
 import com.smartedu.service.HomeworkAnalysisService;
@@ -38,7 +39,7 @@ public class TeacherHomeworkController {
 
     @GetMapping("/list")
     @Operation(summary = "获取作业列表", description = "分页查询教师创建的作业列表")
-    public Result<Object> getHomeworkList(
+    public Result<PageResult<HomeworkDetailVO>> getHomeworkList(
             @RequestParam(required = false) Long courseId,
             @RequestParam(required = false) Integer status,
             @RequestParam(defaultValue = "1") Integer pageNum,
@@ -47,13 +48,7 @@ public class TeacherHomeworkController {
         Long teacherId = getUserId(userDetails);
         Page<HomeworkDetailVO> page = homeworkService.getHomeworkList(teacherId, courseId, status, pageNum, pageSize);
 
-        Map<String, Object> result = new HashMap<>();
-        result.put("list", page.getRecords());
-        result.put("total", page.getTotal());
-        result.put("pageNum", pageNum);
-        result.put("pageSize", pageSize);
-
-        return Result.success("获取成功", result);
+        return Result.success("获取成功", PageResult.from(page));
     }
 
     @PostMapping("/quick-publish")
@@ -91,20 +86,14 @@ public class TeacherHomeworkController {
 
     @GetMapping("/{id}/submissions")
     @Operation(summary = "获取作业提交列表", description = "获取学生提交列表")
-    public Result<Object> getSubmissions(
+    public Result<PageResult<Map<String, Object>>> getSubmissions(
             @PathVariable Long id,
             @RequestParam(required = false) Integer gradeStatus,
             @RequestParam(defaultValue = "1") Integer pageNum,
             @RequestParam(defaultValue = "10") Integer pageSize) {
         Page<Map<String, Object>> page = homeworkService.getSubmissions(id, gradeStatus, pageNum, pageSize);
 
-        Map<String, Object> result = new HashMap<>();
-        result.put("list", page.getRecords());
-        result.put("total", page.getTotal());
-        result.put("pageNum", pageNum);
-        result.put("pageSize", pageSize);
-
-        return Result.success("获取成功", result);
+        return Result.success("获取成功", PageResult.from(page));
     }
 
     @PostMapping("/{id}/auto-grade")
@@ -175,38 +164,6 @@ public class TeacherHomeworkController {
     }
 
     // ==================== 测试接口 ====================
-
-    @PostMapping("/{id}/ai-analysis/test")
-    @Operation(summary = "【测试】手动触发 AI 解析", description = "用于测试 .docx 文件解析功能")
-    public Result<Map<String, Object>> testAiAnalysis(@PathVariable Long id) {
-        try {
-            // 获取当前作业信息
-            Map<String, Object> currentStatus = homeworkAnalysisService.getAnalysis(id);
-
-            // 强制触发解析
-            homeworkAnalysisService.retryGenerateAnalysis(id);
-
-            Map<String, Object> result = new HashMap<>();
-            result.put("message", "已触发 AI 解析，请查看后端日志");
-            result.put("homeworkId", id);
-            result.put("previousStatus", currentStatus.get("aiAnalysisStatus"));
-
-            return Result.success(result);
-        } catch (Exception e) {
-            return Result.error("测试失败：" + e.getMessage());
-        }
-    }
-
-    @GetMapping("/{id}/ai-analysis/debug")
-    @Operation(summary = "【调试】获取作业详细信息", description = "用于调试附件路径和解析状态")
-    public Result<Map<String, Object>> debugAiAnalysis(@PathVariable Long id) {
-        try {
-            Map<String, Object> info = homeworkAnalysisService.getAnalysis(id);
-            return Result.success(info);
-        } catch (Exception e) {
-            return Result.error("获取失败：" + e.getMessage());
-        }
-    }
 
     @DeleteMapping("/{id}")
     @Operation(summary = "删除作业", description = "删除作业及其关联的提交记录")
