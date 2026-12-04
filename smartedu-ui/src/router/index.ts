@@ -62,7 +62,7 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'assistant',
         name: 'StudentAssistant',
-        component: () => import('@/views/shared/AssistantPage.vue'),
+        component: () => import('@/views/shared/SmartAssistant.vue'),
         meta: { title: '智学助手', icon: 'ChatDotRound' }
       }
     ]
@@ -94,7 +94,7 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'assistant',
         name: 'TeacherAssistant',
-        component: () => import('@/views/shared/AssistantPage.vue'),
+        component: () => import('@/views/shared/SmartAssistant.vue'),
         meta: { title: '智学助手', icon: 'ChatDotRound' }
       }
     ]
