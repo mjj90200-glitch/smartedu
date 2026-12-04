@@ -386,7 +386,6 @@ import {
   Bell,
   ZoomIn,
   View,
-  ArrowRight as ArrowRightIcon
 } from '@element-plus/icons-vue'
 
 const router = useRouter()
@@ -434,7 +433,6 @@ interface VideoItem {
 }
 
 // 视频数据
-const homeVideos = ref<VideoItem[]>([])
 const featuredVideo = ref<VideoItem | null>(null)
 const gridVideos = ref<VideoItem[]>([])
 const videoLoading = ref(false)
@@ -488,15 +486,6 @@ const loadDashboardPreview = async () => {
 }
 
 // 获取默认图片（用于备用）
-const getDefaultImage = (id: number): string => {
-  const images = [
-    'https://images.unsplash.com/photo-1677442136019-21780ecad995?w=800&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1555617778-02518510b9fa?w=800&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1552664730-d307ca884978?w=800&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?w=800&h=400&fit=crop'
-  ]
-  return images[(id - 1) % images.length]
-}
 
 // 图片加载失败时的备用渐变色
 const fallbackGradients = [
@@ -576,7 +565,7 @@ const handleImageError = (event: Event, newsId: number) => {
   // 设置父容器背景为渐变色
   const wrapper = img.closest('.carousel-image-wrapper')
   if (wrapper) {
-    wrapper.style.background = gradient
+    (wrapper as HTMLElement).style.background = gradient
   }
 
   console.log(`图片加载失败，使用渐变色背景：${newsId}`)
@@ -684,66 +673,8 @@ const formatCount = (count: number): string => {
 }
 
 // Mock 数据作为备用
-const mockCarouselNews: NewsItem[] = [
-  {
-    id: 1,
-    title: 'OpenAI 发布 GPT-5：多模态能力全面升级，支持实时视频理解',
-    summary: 'OpenAI 今日正式发布 GPT-5，新增实时视频理解、代码自动调试等功能，推理速度提升 3 倍。',
-    imageUrl: 'https://images.unsplash.com/photo-1677442136019-21780ecad995?w=800&h=400&fit=crop',
-    sourceUrl: '#',
-    sourceName: 'OpenAI 官方博客',
-    publishTime: '2026-03-15 10:30:00',
-    isTop: 1,
-    isManual: 1
-  },
-  {
-    id: 2,
-    title: '英伟达发布新一代 AI 芯片 Blackwell B300：性能提升 10 倍',
-    summary: 'NVIDIA Blackwell B300 采用 3nm 工艺，支持 10TB/s 内存带宽，专为大模型训练设计。',
-    imageUrl: 'https://images.unsplash.com/photo-1555617778-02518510b9fa?w=800&h=400&fit=crop',
-    sourceUrl: '#',
-    sourceName: 'NVIDIA',
-    publishTime: '2026-03-14 16:20:00',
-    isTop: 0,
-    isManual: 1
-  },
-  {
-    id: 3,
-    title: '智谱 AI 完成 5 亿美元融资，估值突破 30 亿美元',
-    summary: '智谱 AI 宣布完成由红杉资本领投的 5 亿美元 D 轮融资，将加速 GLM 大模型研发及商业化落地。',
-    imageUrl: 'https://images.unsplash.com/photo-1552664730-d307ca884978?w=800&h=400&fit=crop',
-    sourceUrl: '#',
-    sourceName: '智谱 AI',
-    publishTime: '2026-03-13 09:15:00',
-    isTop: 0,
-    isManual: 1
-  },
-  {
-    id: 4,
-    title: '苹果 WWDC 2026：iOS 18 深度集成 AI，Siri 全面进化',
-    summary: '苹果发布 iOS 18，Siri 支持自然语言多轮对话，可自动完成复杂任务，并开放更多系统 API。',
-    imageUrl: 'https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?w=800&h=400&fit=crop',
-    sourceUrl: '#',
-    sourceName: 'Apple',
-    publishTime: '2026-03-12 02:00:00',
-    isTop: 0,
-    isManual: 0
-  }
-]
 
 // 列表新闻 Mock 数据
-const mockListNews: NewsItem[] = [
-  { id: 11, title: '清华发布开源大模型 GLM-Edge，推理速度超越 GPT-4', summary: '', imageUrl: '', sourceUrl: '#', sourceName: '清华大学', publishTime: '2026-03-15 14:30:00', isTop: 1, isManual: 1 },
-  { id: 12, title: '谷歌 DeepMind 突破：AI 首次独立发现数学定理', summary: '', imageUrl: '', sourceUrl: '#', sourceName: 'DeepMind', publishTime: '2026-03-15 11:20:00', isTop: 0, isManual: 0 },
-  { id: 13, title: '字节豆包大模型日活突破 5000 万，成国内第一', summary: '', imageUrl: '', sourceUrl: '#', sourceName: '字节跳动', publishTime: '2026-03-15 09:45:00', isTop: 0, isManual: 0 },
-  { id: 14, title: '华为盘古大模型 5.0 发布：支持 100+ 语言', summary: '', imageUrl: '', sourceUrl: '#', sourceName: '华为', publishTime: '2026-03-14 20:00:00', isTop: 0, isManual: 0 },
-  { id: 15, title: '特斯拉 Optimus 机器人量产，售价 2 万美元', summary: '', imageUrl: '', sourceUrl: '#', sourceName: 'Tesla', publishTime: '2026-03-14 18:30:00', isTop: 0, isManual: 0 },
-  { id: 16, title: '阿里云通义千问开源 Qwen-72B，性能领跑', summary: '', imageUrl: '', sourceUrl: '#', sourceName: '阿里云', publishTime: '2026-03-14 15:00:00', isTop: 0, isManual: 0 },
-  { id: 17, title: '百度文心一言 5.0 上线，支持 1M 超长上下文', summary: '', imageUrl: '', sourceUrl: '#', sourceName: '百度', publishTime: '2026-03-14 10:00:00', isTop: 0, isManual: 0 },
-  { id: 18, title: 'Meta 开源 Llama-4，商业化限制全面解除', summary: '', imageUrl: '', sourceUrl: '#', sourceName: 'Meta', publishTime: '2026-03-13 22:00:00', isTop: 0, isManual: 0 },
-  { id: 19, title: '小米发布自研 Vela 操作系统，打通 AIoT 生态', summary: '', imageUrl: '', sourceUrl: '#', sourceName: '小米', publishTime: '2026-03-13 16:00:00', isTop: 0, isManual: 0 },
-  { id: 20, title: '商汤日日新 5.0 发布，文生图质量大幅提升', summary: '', imageUrl: '', sourceUrl: '#', sourceName: '商汤科技', publishTime: '2026-03-13 11:00:00', isTop: 0, isManual: 0 }
-]
 
 // 初始化加载
 onMounted(() => {

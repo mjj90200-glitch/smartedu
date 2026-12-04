@@ -555,13 +555,13 @@ const exportExcel = async () => {
 
 const attendanceLabel = (status: string) => attendanceOptions.find(item => item.value === status)?.label || '未标记'
 
-const performanceTagType = (level: string) => {
+const performanceTagType = (level: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' | undefined => {
   if (level === '优') return 'success'
   if (level === '良') return 'primary'
   if (level === '及') return 'warning'
   if (level === '缺') return 'danger'
   if (level === '假') return 'info'
-  return ''
+  return undefined
 }
 
 const formatNumber = (value: number | string) => Number(value || 0).toFixed(2)

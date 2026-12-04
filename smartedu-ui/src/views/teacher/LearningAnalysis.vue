@@ -316,7 +316,8 @@ const loadCourseList = async () => {
 
 // 加载课程数据
 const loadCourseData = async () => {
-  if (!selectedCourse.value) return
+  const courseId = selectedCourse.value
+  if (!courseId) return
   await loadClassReport()
   await loadWarningList()
   await loadHomeworkList()
@@ -324,8 +325,10 @@ const loadCourseData = async () => {
 
 // 加载班级报告
 const loadClassReport = async () => {
+  const courseId = selectedCourse.value
+  if (!courseId) return
   try {
-    const res = await analysisApi.getClassReport(selectedCourse.value)
+    const res = await analysisApi.getClassReport(courseId)
     if (res.code === 200 && res.data) {
       classStats.value = res.data
       topStudents.value = res.data.ranking?.top10 || []
@@ -347,9 +350,11 @@ const loadStudentList = async () => {
 
 // 加载学生数据
 const loadStudentData = async () => {
-  if (!selectedStudent.value || !selectedCourse.value) return
+  const studentId = selectedStudent.value
+  const courseId = selectedCourse.value
+  if (!studentId || !courseId) return
   try {
-    const res = await analysisApi.getStudentReport(selectedStudent.value, selectedCourse.value)
+    const res = await analysisApi.getStudentReport(studentId, courseId)
     if (res.code === 200 && res.data) {
       studentReport.value = res.data
       nextTick(() => {
@@ -363,9 +368,10 @@ const loadStudentData = async () => {
 
 // 加载预警列表
 const loadWarningList = async () => {
-  if (!selectedCourse.value) return
+  const courseId = selectedCourse.value
+  if (!courseId) return
   try {
-    const res = await analysisApi.getWarnings(selectedCourse.value)
+    const res = await analysisApi.getWarnings(courseId)
     if (res.code === 200) {
       warningList.value = res.data || []
     }
@@ -376,9 +382,10 @@ const loadWarningList = async () => {
 
 // 加载作业列表
 const loadHomeworkList = async () => {
-  if (!selectedCourse.value) return
+  const courseId = selectedCourse.value
+  if (!courseId) return
   try {
-    const res = await homeworkApi.getList({courseId: selectedCourse.value})
+    const res = await homeworkApi.getList({courseId})
     if (res.code === 200) {
       homeworkList.value = res.data?.list || res.data?.records || []
     }
@@ -394,7 +401,7 @@ const loadTeachingSuggestion = async () => {
   try {
     const res = await analysisApi.getTeachingSuggestion({
       homeworkId: suggestionForm.homeworkId,
-      courseId: selectedCourse.value
+      courseId: selectedCourse.value ?? undefined
     })
     if (res.code === 200 && res.data) {
       teachingSuggestion.value = res.data
@@ -407,7 +414,8 @@ const loadTeachingSuggestion = async () => {
 }
 
 // 切换标签
-const handleTabChange = (tab: string) => {
+const handleTabChange = (name: string | number) => {
+  const tab = String(name)
   if (tab === 'student') {
     loadStudentList()
   } else if (tab === 'warning') {

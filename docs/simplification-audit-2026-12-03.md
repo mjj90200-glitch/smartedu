@@ -241,3 +241,16 @@
 验证：在空库 `smartedu_fresh_test` 上执行两次（幂等）→ 19 张表、演示账号 id 从 1 开始；
 以该库冷启动后端 → 登录 200，`/student/learning/dashboard`、`/student/learning/reminders`、
 `/news/list` 均 200；`mvn compile` 通过。
+
+## 11. 执行记录（第六批：前端类型与 store）
+
+- 新增 `src/vite-env.d.ts`（`/// <reference types="vite/client" />`），修复 `import.meta.env` 未声明
+- `utils/request.ts`：拦截器早已解包 `response.data`，但默认导出仍被推断为 axios 实例，
+  调用方普遍把 `AxiosResponse` 当 `ApiResponse` 用。给默认导出补 `ApiClient` 签名后，
+  约 40 处 `.code` / `.message` 报错一次性消失
+- 修复 `MarkdownIt` 回调自引用导致的隐式 any（`AIChatAssistant`、`SmartAssistant`）
+- 清理各页面未使用的导入/变量/函数，补 `TagType`、`TabPaneName`、`number | null` 守卫
+- `stores/aiChat.ts` 迁入 `store/modules/`，删除第二套 store 目录
+- 移除 `build:safe`、`build:skiptypes` 两个绕过类型检查的脚本
+
+验证：`npx vue-tsc --noEmit` **0 错误**；`npm run build`（vue-tsc + vite build）通过。

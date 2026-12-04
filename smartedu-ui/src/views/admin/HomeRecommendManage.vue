@@ -7,7 +7,7 @@
         <h2>首页推荐管理</h2>
         <el-tag type="warning">配置首页视频展示</el-tag>
       </div>
-      <el-button type="primary" @click="openAddDialog">
+      <el-button type="primary" @click="openAddDialog()">
         <el-icon><Plus /></el-icon>
         添加推荐
       </el-button>
@@ -248,7 +248,6 @@ import { ref, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   getRecommendByPosition,
-  searchAvailableVideos,
   addRecommend,
   removeRecommend,
   moveUpRecommend,
@@ -290,7 +289,7 @@ const dialogTotal = ref(0)
 let dialogSearchTimer: ReturnType<typeof setTimeout> | null = null
 
 // 打开添加弹窗
-const openAddDialog = (positionType?: number) => {
+const openAddDialog = (_positionType?: number) => {
   dialogSearchKeyword.value = ''
   dialogPage.value = 1
   addDialogVisible.value = true
@@ -328,7 +327,7 @@ const loadAvailableVideos = async () => {
 }
 
 // 设为轮播
-const handleSetAsCarousel = async (video: VideoItem) => {
+const handleSetAsCarousel = async (video: any) => {
   if (carouselCount.value >= 1) {
     ElMessage.warning('轮播位置已满，请先移除现有推荐')
     return
@@ -349,7 +348,7 @@ const handleSetAsCarousel = async (video: VideoItem) => {
 }
 
 // 设为网格
-const handleSetAsGrid = async (video: VideoItem) => {
+const handleSetAsGrid = async (video: any) => {
   if (gridCount.value >= 4) {
     ElMessage.warning('网格位置已满（最多4个），请先移除现有推荐')
     return
@@ -370,7 +369,7 @@ const handleSetAsGrid = async (video: VideoItem) => {
 }
 
 // 移除推荐
-const handleRemove = async (item: VideoItem) => {
+const handleRemove = async (item: any) => {
   try {
     await ElMessageBox.confirm(`确定移除"${item.title}"的推荐吗？`, '确认移除')
     const res = await removeRecommend(item.id)
@@ -385,7 +384,7 @@ const handleRemove = async (item: VideoItem) => {
 }
 
 // 上移
-const handleMoveUp = async (item: VideoItem) => {
+const handleMoveUp = async (item: any) => {
   try {
     const res = await moveUpRecommend(item.id)
     if (res.code === 200) {
@@ -400,7 +399,7 @@ const handleMoveUp = async (item: VideoItem) => {
 }
 
 // 下移
-const handleMoveDown = async (item: VideoItem) => {
+const handleMoveDown = async (item: any) => {
   try {
     const res = await moveDownRecommend(item.id)
     if (res.code === 200) {

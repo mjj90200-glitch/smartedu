@@ -395,15 +395,7 @@ const handleCreateTopic = async () => {
   }
 }
 
-// 获取分类标签类型
-const getCategoryType = (category: TopicCategory): string => {
-  const types: Record<TopicCategory, string> = {
-    QUESTION: 'primary',
-    DISCUSSION: 'warning',
-    SHARE: 'success'
-  }
-  return types[category] || 'info'
-}
+
 
 // 获取分类标签文字
 const getCategoryLabel = (category: TopicCategory): string => {
