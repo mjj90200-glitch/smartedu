@@ -207,3 +207,19 @@
 
 刻意未动：`database/` 下 33 个 SQL 脚本（是当前唯一的建库来源，需先有 baseline 才能删）、
 三个学生看板服务的合并（属于重构，需要先定数据口径）。
+
+## 9. 执行记录（第四批，本轮）
+
+- 删除未使用的 `api/index.ts`（全仓 `from '@/api'` 引用为 0）
+- 删除 `src/test` 下的 `PasswordGenerator.java`（一次性 main 工具）与
+  `UploadDirTest.java`（`@SpringBootTest` 但只有 println、无断言）
+- 修正 favicon：`index.html` 指向不存在的 `/favicon.ico`，改为 `/logo.svg`
+- 删除 `application.yml` 中指向不存在 XML 目录的 `mapper-locations`
+- 移除未使用前端依赖：`dayjs`、`lodash-es`、`vue-echarts`（引用数均为 0）
+- 重写 `AI_CONFIG.md`：原文教阿里云百炼 `qwen-coder-plus`，与实际使用的
+  火山方舟 `doubao-seed-2.0-pro` 不符
+- 删除 `smartedu-ui/nginx.conf`（无引用、仓库无 Dockerfile）
+- `.vscode/tasks.json` 的后端启动检查增加 8080 端口占用检测，
+  避免重复 F5 时只看到 Spring 的 "Port 8080 was already in use"
+
+回归：`mvn compile` 通过；`vite build` 通过。

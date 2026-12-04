@@ -17,17 +17,14 @@
     "@types/markdown-it": "^14.1.2",
     "axios": "^1.6.5",
     "cropperjs": "^1.6.2",
-    "dayjs": "^1.11.10",
     "echarts": "^5.4.3",
     "element-plus": "^2.5.0",
     "highlight.js": "^11.11.1",
-    "lodash-es": "^4.17.21",
     "markdown-it": "^14.1.1",
     "pinia": "^2.1.7",
     "pinia-plugin-persistedstate": "^3.2.1",
     "vue": "^3.4.0",
     "vue-draggable-plus": "^0.6.1",
-    "vue-echarts": "^6.6.9",
     "vue-router": "^4.2.5"
   },
   "devDependencies": {

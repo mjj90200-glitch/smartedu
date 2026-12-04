@@ -18,7 +18,7 @@
     {
       "label": "backend: 检查数据库配置",
       "type": "shell",
-      "command": "node -e \"const fs=require('fs');const p='${workspaceFolder}/.vscode/backend.env';const s=fs.readFileSync(p,'utf8');const m=s.match(/^SPRING_DATASOURCE_PASSWORD=(.*)$/m);if(!m||!m[1].trim()){console.error('\\n[提示] .vscode/backend.env 里的 SPRING_DATASOURCE_PASSWORD 还是空的。\\n[提示] 后端虽然能启动（懒加载），但所有查数据库的接口都会返回 500“系统繁忙”。\\n[提示] 填好密码后重新按 F5 即可；只想跑前端请选「前端 · Vite」。\\n');process.exit(1)}\"",
+      "command": "node -e \"const fs=require('fs'),net=require('net');const p='${workspaceFolder}/.vscode/backend.env';const s=fs.readFileSync(p,'utf8');const m=s.match(/^SPRING_DATASOURCE_PASSWORD=(.*)$/m);if(!m||!m[1].trim()){console.error('\\n[提示] .vscode/backend.env 里的 SPRING_DATASOURCE_PASSWORD 还是空的。\\n[提示] 后端虽然能启动（懒加载），但所有查数据库的接口都会返回 500“系统繁忙”。\\n[提示] 填好密码后重新按 F5 即可；只想跑前端请选「前端 · Vite」。\\n');process.exit(1)}const c=net.connect(8080,'127.0.0.1');c.setTimeout(900);c.on('connect',()=>{console.error('\\n[提示] 8080 端口已被占用，后端不用重复启动。\\n[提示] 多半是上一次调试会话没停：在 Run and Debug 面板按红色方块停止；\\n[提示] 或执行 lsof -iTCP:8080 -sTCP:LISTEN 查看占用进程。\\n[提示] 如果只是想看前端，选「前端 · Vite」即可。\\n');process.exit(1)});c.on('timeout',()=>{c.destroy();process.exit(0)});c.on('error',()=>process.exit(0))\"",
       "options": {
         "cwd": "${workspaceFolder}"
       },
