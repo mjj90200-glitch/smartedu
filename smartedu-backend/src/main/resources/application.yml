@@ -65,8 +65,6 @@ file:
 
 # MyBatis-Plus 配置
 mybatis-plus:
-  # Mapper XML 文件位置
-  mapper-locations: classpath:/mapper/**/*.xml
   # 实体类包路径
   type-aliases-package: com.smartedu.entity
   configuration:
