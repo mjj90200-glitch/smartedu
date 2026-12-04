@@ -88,8 +88,10 @@ public class AIAnalysisController {
             @RequestBody Map<String, Object> request) {
 
         try {
-            Long homeworkId = (Long) request.get("homeworkId");
-            Long courseId = (Long) request.get("courseId");
+            Object homeworkIdValue = request.get("homeworkId");
+            Object courseIdValue = request.get("courseId");
+            Long homeworkId = homeworkIdValue instanceof Number ? ((Number) homeworkIdValue).longValue() : null;
+            Long courseId = courseIdValue instanceof Number ? ((Number) courseIdValue).longValue() : null;
 
             Map<String, Object> suggestion = aiAnalysisService.generateTeachingSuggestion(
                     homeworkId, courseId);

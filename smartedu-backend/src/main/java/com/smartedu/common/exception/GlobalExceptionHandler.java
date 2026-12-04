@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
@@ -111,6 +112,16 @@ public class GlobalExceptionHandler {
         log.warn("请求方法不支持：{}", e.getMethod());
         return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
                 .body(Result.error(405, "请求方法不支持：" + e.getMethod()));
+    }
+
+
+    /**
+     * 缺少必填参数：返回 400
+     */
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<Result<?>> handleMissingParameter(MissingServletRequestParameterException e) {
+        log.warn("缺少必填参数：{}", e.getParameterName());
+        return ResponseEntity.badRequest().body(Result.badRequest("缺少必填参数：" + e.getParameterName()));
     }
 
 }

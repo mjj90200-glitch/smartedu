@@ -58,9 +58,17 @@ public class AuthController {
             return Result.error("未登录");
         }
 
-        // 从用户名解析用户 ID
+        // 从 JWT 认证信息中获取用户 ID（username 是登录名，不是 ID）
         try {
-            Long userId = Long.parseLong(userDetails.getUsername());
+            Long userId = null;
+            org.springframework.security.core.Authentication authentication =
+                    org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+            if (authentication instanceof com.smartedu.security.JwtAuthenticationToken) {
+                userId = ((com.smartedu.security.JwtAuthenticationToken) authentication).getUserId();
+            }
+            if (userId == null) {
+                userId = Long.parseLong(userDetails.getUsername());
+            }
             User user = userService.getUserById(userId);
             if (user == null) {
                 return Result.error("用户不存在");
