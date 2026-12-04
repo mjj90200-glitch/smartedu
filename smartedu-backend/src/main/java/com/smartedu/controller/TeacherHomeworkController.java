@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -53,6 +54,29 @@ public class TeacherHomeworkController {
         result.put("pageSize", pageSize);
 
         return Result.success("获取成功", result);
+    }
+
+    @PostMapping("/quick-publish")
+    @Operation(summary = "上传文档直接发布作业", description = "读取文档创建作业并立即发布，同时异步生成 AI 解析")
+    public Result<Map<String, Object>> publishWithDocument(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam("title") String title,
+            @RequestParam("courseId") Long courseId,
+            @RequestParam(value = "description", required = false) String description,
+            @RequestParam(value = "startTime", required = false) String startTime,
+            @RequestParam(value = "endTime", required = false) String endTime,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        try {
+            if (!hasAnyRole(userDetails, "ROLE_TEACHER", "ROLE_ADMIN")) {
+                return Result.forbidden("只有教师可以发布作业");
+            }
+            Long teacherId = getUserId(userDetails);
+            Map<String, Object> result = homeworkService.publishWithDocument(
+                    file, title, courseId, description, startTime, endTime, teacherId);
+            return Result.success("发布成功", result);
+        } catch (Exception e) {
+            return Result.error("发布失败: " + e.getMessage());
+        }
     }
 
     @GetMapping("/{id}")
@@ -254,5 +278,20 @@ public class TeacherHomeworkController {
             return ((JwtAuthenticationToken) authentication).getUserId();
         }
         throw new RuntimeException("用户认证信息异常");
+    }
+
+    private boolean hasAnyRole(UserDetails userDetails, String... roles) {
+        if (userDetails == null) {
+            return false;
+        }
+        java.util.Set<String> granted = userDetails.getAuthorities().stream()
+                .map(org.springframework.security.core.GrantedAuthority::getAuthority)
+                .collect(java.util.stream.Collectors.toSet());
+        for (String role : roles) {
+            if (granted.contains(role)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

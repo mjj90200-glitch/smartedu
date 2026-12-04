@@ -280,3 +280,17 @@
   本地 prune 后 `npm run build` 仍通过）
 
 验证：`mvn compile` 通过；`npm run build` 通过；启动后 `/api/ai/analysis/class/1` 返回 200
+
+## 14. 执行记录（第九批：「快速作业」并入作业主服务）
+
+- `QuickHomeworkService.quickPublish` 迁移为 `HomeworkService.publishWithDocument`
+  （文件保存、时间解析、AI 解析触发一并搬入）
+- 端点 `/homework/teacher/quick-publish` → `/teacher/homework/quick-publish`，
+  并入 `TeacherHomeworkController`
+- 增加角色校验：仅 TEACHER / ADMIN 可发布（原 `/homework/**` 规则对 STUDENT 也开放）
+- `HomeworkAgentTools`（智能体的"发布作业"工具）改为注入 `HomeworkService`
+- 删除 `QuickHomeworkService`、`QuickHomeworkController`
+- 前端 `homeworkApi.quickPublish` 的 URL 同步
+
+验证：教师发布 → 200 且作业 id=11；教师列表/学生列表均可见；学生调用返回
+`403 只有教师可以发布作业`；附件 URL 200；旧 URL 返回 404；测试作业已删除。
