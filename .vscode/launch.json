@@ -6,11 +6,21 @@
       "request": "launch",
       "name": "前端 · Vite（一键启动，自动开浏览器）",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "--", "--open"],
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "--open"
+      ],
       "cwd": "${workspaceFolder}/smartedu-ui",
       "console": "integratedTerminal",
-      "skipFiles": ["<node_internals>/**"],
-      "preLaunchTask": "frontend: 安装依赖（如需）"
+      "skipFiles": [
+        "<node_internals>/**"
+      ],
+      "preLaunchTask": "frontend: 安装依赖（如需）",
+      "env": {
+        "PATH": "${env:HOME}/.local/bin:/opt/homebrew/bin:/usr/local/bin:${env:PATH}"
+      }
     },
     {
       "type": "java",
