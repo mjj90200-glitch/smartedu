@@ -1,6 +1,7 @@
 package com.smartedu.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.smartedu.common.result.PageResult;
 import com.smartedu.common.result.Result;
 import com.smartedu.entity.HomeworkSubmission;
 import com.smartedu.security.JwtAuthenticationToken;
@@ -34,7 +35,7 @@ public class StudentHomeworkController {
 
     @GetMapping("/list")
     @Operation(summary = "获取作业列表", description = "获取学生可见的作业列表")
-    public Result<Object> getHomeworkList(
+    public Result<PageResult<StudentHomeworkVO>> getHomeworkList(
             @RequestParam(required = false) Long courseId,
             @RequestParam(required = false) Integer status,
             @RequestParam(defaultValue = "1") Integer pageNum,
@@ -44,13 +45,7 @@ public class StudentHomeworkController {
             Long studentId = getUserId(userDetails);
             Page<StudentHomeworkVO> page = studentHomeworkService.getHomeworkList(studentId, courseId, status, pageNum, pageSize);
 
-            Map<String, Object> result = new HashMap<>();
-            result.put("list", page.getRecords());
-            result.put("total", page.getTotal());
-            result.put("pageNum", pageNum);
-            result.put("pageSize", pageSize);
-
-            return Result.success("获取成功", result);
+            return Result.success("获取成功", PageResult.from(page));
         } catch (Exception e) {
             org.slf4j.Logger logger = org.slf4j.LoggerFactory.getLogger(StudentHomeworkController.class);
             logger.error("获取作业列表失败：courseId={}, status={}, error={}", courseId, status, e.getMessage(), e);

@@ -103,7 +103,6 @@ public class SecurityConfig {
      * - /swagger-ui/**, /v3/api-docs/** : API 文档，无需认证
      * - /auth/** : 登录注册，无需认证
      * - /news/carousel, /news/list, /news/{id} : 新闻查询，无需认证
-     * - /news/manual-update-dev : 开发测试接口，无需认证（生产环境应删除）
      * - /homework/** : 作业模块，需要 TEACHER/STUDENT/ADMIN 角色
      * - /forum/** : 答疑大厅，需要认证（所有登录用户）
      * - 其他请求 : 需要认证
@@ -154,10 +153,6 @@ public class SecurityConfig {
                 .requestMatchers("/video/*").permitAll()
                 // ========== 放行首页推荐接口（公开访问）==========
                 .requestMatchers("/home-recommend/list").permitAll()
-                // ========== 放行开发测试接口（生产环境应删除）==========
-                .requestMatchers("/news/manual-update-dev").permitAll()
-                // ========== AI Agent 接口：暂时允许公开访问（测试用）==========
-                .requestMatchers("/ai/**").permitAll()
                 // ========== 作业模块：需要 TEACHER/STUDENT/ADMIN 角色 ==========
                 // 使用 hasAuthority 匹配完整的 authority（包括 ROLE_ 前缀）
                 .requestMatchers("/homework/**").hasAnyAuthority("ROLE_TEACHER", "ROLE_STUDENT", "ROLE_ADMIN")

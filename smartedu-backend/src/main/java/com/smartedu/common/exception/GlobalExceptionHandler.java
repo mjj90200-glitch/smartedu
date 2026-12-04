@@ -10,6 +10,8 @@ import org.springframework.validation.BindException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
@@ -91,4 +93,24 @@ public class GlobalExceptionHandler {
         log.error("系统异常：", e);
         return Result.error("系统繁忙，请稍后重试");
     }
+
+    /**
+     * 参数类型不匹配：返回 400，避免被兜底成 500
+     */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<Result<?>> handleTypeMismatch(MethodArgumentTypeMismatchException e) {
+        log.warn("参数类型不匹配：{} = {}", e.getName(), e.getValue());
+        return ResponseEntity.badRequest().body(Result.badRequest("参数格式错误：" + e.getName()));
+    }
+
+    /**
+     * 请求方法不支持：返回 405
+     */
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<Result<?>> handleMethodNotSupported(HttpRequestMethodNotSupportedException e) {
+        log.warn("请求方法不支持：{}", e.getMethod());
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
+                .body(Result.error(405, "请求方法不支持：" + e.getMethod()));
+    }
+
 }
