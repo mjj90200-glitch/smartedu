@@ -66,10 +66,10 @@ public class HomeworkAnalysisService {
     @Value("${ai.bailian.endpoint:https://coding.dashscope.aliyuncs.com/v1/chat/completions}")
     private String endpoint;
 
-    public HomeworkAnalysisService(HomeworkMapper homeworkMapper) {
+    public HomeworkAnalysisService(HomeworkMapper homeworkMapper, RestTemplate restTemplate) {
         this.homeworkMapper = homeworkMapper;
         this.objectMapper = new ObjectMapper();
-        this.restTemplate = new RestTemplate();
+        this.restTemplate = restTemplate;
     }
 
     /**

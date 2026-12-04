@@ -47,16 +47,18 @@ public class AIAnalysisService {
     private String endpoint;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate;
 
     public AIAnalysisService(HomeworkMapper homeworkMapper,
                              HomeworkSubmissionMapper submissionMapper,
                              UserMapper userMapper,
-                             AIGradeService aiGradeService) {
+                             AIGradeService aiGradeService,
+                             RestTemplate restTemplate) {
         this.homeworkMapper = homeworkMapper;
         this.submissionMapper = submissionMapper;
         this.userMapper = userMapper;
         this.aiGradeService = aiGradeService;
+        this.restTemplate = restTemplate;
     }
 
     /**

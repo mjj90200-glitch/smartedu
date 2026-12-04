@@ -270,3 +270,13 @@
 验证：`docker compose config` 通过；两个镜像构建成功；测试栈（13000/18081/13307）内
 前端 200、nginx 代理 `/api` 200、`student001/123456` 登录 200、`/login` SPA 回退 200；
 测试后 `docker compose down -v` 清理。
+
+## 13. 执行记录（第八批：AI 调用与依赖小项）
+
+- `AIGradeService`、`AIAnalysisService`、`HomeworkAnalysisService` 改为注入
+  `RestTemplateConfig` 的共享 Bean，不再各自 `new RestTemplate()` ——
+  后者的连接/读取超时不受配置控制
+- 移除 `@types/highlight.js`（v9 类型包，与 highlight.js v11 自带类型冲突；
+  本地 prune 后 `npm run build` 仍通过）
+
+验证：`mvn compile` 通过；`npm run build` 通过；启动后 `/api/ai/analysis/class/1` 返回 200
