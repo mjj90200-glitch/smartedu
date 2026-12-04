@@ -95,6 +95,16 @@ npm run dev
 打开项目后按 `F5` 启动前端；需要后端时在 Run and Debug 里选
 「后端 · Spring Boot」或「全栈 · 后端 + 前端」。
 
+### Docker 一键启动
+```bash
+cp .env.example .env        # 可选：改密码、端口、AI Key
+docker compose up -d --build
+```
+- 前端：http://localhost:3000（nginx 托管构建产物，`/api` 反代到后端）
+- 后端：http://localhost:8080/api
+- MySQL：宿主映射 3307（避免和本机 3306 冲突），首次启动自动执行 `database/schema.sql`
+- 停止：`docker compose down`（加 `-v` 会连同数据库数据一起删除）
+
 ## 核心功能
 
 ### 学生端
