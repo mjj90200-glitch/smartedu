@@ -294,3 +294,15 @@
 
 验证：教师发布 → 200 且作业 id=11；教师列表/学生列表均可见；学生调用返回
 `403 只有教师可以发布作业`；附件 URL 200；旧 URL 返回 404；测试作业已删除。
+
+## 15. 执行记录（第十批：删除学生看板统计死服务）
+
+- 删除 `StudentDashboardService`（493 行）与 `DashboardStatsVO`（121 行）
+- 移除 `GET /student/learning/dashboard/stats`（前端唯一的调用函数
+  `getDashboardStats` 早前因 0 引用已被删除，全仓无调用）
+- `StudentLearningController` 去掉对应依赖与端点
+- 保留 `StudentLearningDashboardService`（看板 + 每日笔记）与
+  `StudentLearningAnalysisService`（学情 + 提醒），职责不变
+
+验证：`/dashboard/stats` 返回 404；`/dashboard`、`/dashboard/note`、`/analysis`、
+`/reminders`、`/knowledge-graph` 均 200。

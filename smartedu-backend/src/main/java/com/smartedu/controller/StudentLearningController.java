@@ -5,8 +5,6 @@ import com.smartedu.dto.StudentLearningNoteRequest;
 import com.smartedu.security.JwtAuthenticationToken;
 import com.smartedu.service.StudentLearningAnalysisService;
 import com.smartedu.service.StudentLearningDashboardService;
-import com.smartedu.service.StudentDashboardService;
-import com.smartedu.vo.DashboardStatsVO;
 import com.smartedu.vo.ErrorAnalysisVO;
 import com.smartedu.vo.KnowledgeGraphVO;
 import com.smartedu.vo.LearningPlanVO;
@@ -29,40 +27,13 @@ import java.time.LocalDate;
 @RequestMapping("/student/learning")
 public class StudentLearningController {
 
-    private final StudentDashboardService studentDashboardService;
     private final StudentLearningAnalysisService studentLearningAnalysisService;
     private final StudentLearningDashboardService studentLearningDashboardService;
 
-    public StudentLearningController(StudentDashboardService studentDashboardService,
-                                     StudentLearningAnalysisService studentLearningAnalysisService,
+    public StudentLearningController(StudentLearningAnalysisService studentLearningAnalysisService,
                                      StudentLearningDashboardService studentLearningDashboardService) {
-        this.studentDashboardService = studentDashboardService;
         this.studentLearningAnalysisService = studentLearningAnalysisService;
         this.studentLearningDashboardService = studentLearningDashboardService;
-    }
-
-    @GetMapping("/dashboard/stats")
-    @Operation(summary = "获取学生 Dashboard 统计数据")
-    public Result<DashboardStatsVO> getDashboardStats(
-            @RequestParam(required = false) Long userId) {
-        // 如果前端没有传递 userId，从 SecurityContext 中获取
-        if (userId == null) {
-            try {
-                org.springframework.security.core.Authentication authentication =
-                    org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
-                if (authentication instanceof JwtAuthenticationToken) {
-                    JwtAuthenticationToken jwtToken = (JwtAuthenticationToken) authentication;
-                    userId = jwtToken.getUserId();
-                }
-            } catch (Exception e) {
-                // 忽略错误
-            }
-        }
-        if (userId == null) {
-            return Result.error("未登录或用户 ID 为空");
-        }
-        DashboardStatsVO stats = studentDashboardService.getDashboardStats(userId);
-        return Result.success("获取成功", stats);
     }
 
     @GetMapping("/dashboard")
