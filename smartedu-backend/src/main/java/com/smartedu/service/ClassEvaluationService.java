@@ -15,7 +15,6 @@ import com.smartedu.mapper.CourseMapper;
 import com.smartedu.mapper.HomeworkMapper;
 import com.smartedu.mapper.HomeworkSubmissionMapper;
 import com.smartedu.mapper.UserMapper;
-import jakarta.annotation.PostConstruct;
 import jakarta.servlet.ServletOutputStream;
 import jakarta.servlet.http.HttpServletResponse;
 import org.apache.poi.ss.usermodel.Cell;
@@ -25,7 +24,6 @@ import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -67,96 +65,19 @@ public class ClassEvaluationService {
     private final HomeworkMapper homeworkMapper;
     private final HomeworkSubmissionMapper submissionMapper;
     private final UserMapper userMapper;
-    private final JdbcTemplate jdbcTemplate;
 
     public ClassEvaluationService(ClassEvaluationSessionMapper sessionMapper,
                                   ClassEvaluationRecordMapper recordMapper,
                                   CourseMapper courseMapper,
                                   HomeworkMapper homeworkMapper,
                                   HomeworkSubmissionMapper submissionMapper,
-                                  UserMapper userMapper,
-                                  JdbcTemplate jdbcTemplate) {
+                                  UserMapper userMapper) {
         this.sessionMapper = sessionMapper;
         this.recordMapper = recordMapper;
         this.courseMapper = courseMapper;
         this.homeworkMapper = homeworkMapper;
         this.submissionMapper = submissionMapper;
         this.userMapper = userMapper;
-        this.jdbcTemplate = jdbcTemplate;
-    }
-
-    @PostConstruct
-    public void ensureTables() {
-        jdbcTemplate.execute("""
-            CREATE TABLE IF NOT EXISTS class_evaluation_sessions (
-                id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-                teacher_id BIGINT NOT NULL,
-                course_id BIGINT NOT NULL,
-                week_number INT NULL,
-                session_date DATE NOT NULL,
-                session_title VARCHAR(200) NULL,
-                teaching_topic VARCHAR(200) NULL,
-                source_file_name VARCHAR(255) NULL,
-                start_time TIME NULL,
-                end_time TIME NULL,
-                total_students INT DEFAULT 0,
-                present_count INT DEFAULT 0,
-                absent_count INT DEFAULT 0,
-                leave_count INT DEFAULT 0,
-                late_count INT DEFAULT 0,
-                answer_count INT DEFAULT 0,
-                question_count INT DEFAULT 0,
-                interaction_count INT DEFAULT 0,
-                high_interaction_count INT DEFAULT 0,
-                average_participation_score DECIMAL(5,2) DEFAULT 0,
-                analysis_summary TEXT NULL,
-                created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-                updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-                deleted TINYINT DEFAULT 0,
-                UNIQUE KEY uk_teacher_course_date (teacher_id, course_id, session_date),
-                KEY idx_course_id (course_id),
-                KEY idx_session_date (session_date),
-                KEY idx_week_number (week_number)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课堂评估场次表'
-            """);
-
-        jdbcTemplate.execute("""
-            CREATE TABLE IF NOT EXISTS class_evaluation_records (
-                id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-                session_id BIGINT NOT NULL,
-                student_id BIGINT NULL,
-                student_no VARCHAR(64) NULL,
-                student_name VARCHAR(100) NULL,
-                class_name VARCHAR(100) NULL,
-                performance_level VARCHAR(20) NULL,
-                attendance_status VARCHAR(20) DEFAULT 'UNMARKED',
-                answer_count INT DEFAULT 0,
-                question_count INT DEFAULT 0,
-                participation_score INT DEFAULT 0,
-                teacher_comment VARCHAR(500) NULL,
-                absent_reason VARCHAR(255) NULL,
-                created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-                updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-                deleted TINYINT DEFAULT 0,
-                UNIQUE KEY uk_session_student (session_id, student_id),
-                KEY idx_session_id (session_id),
-                KEY idx_student_id (student_id)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课堂评估学生记录表'
-            """);
-
-        ensureColumn("class_evaluation_sessions", "week_number",
-            "ALTER TABLE class_evaluation_sessions ADD COLUMN week_number INT NULL AFTER course_id");
-        ensureColumn("class_evaluation_sessions", "source_file_name",
-            "ALTER TABLE class_evaluation_sessions ADD COLUMN source_file_name VARCHAR(255) NULL AFTER teaching_topic");
-        ensureColumn("class_evaluation_records", "student_no",
-            "ALTER TABLE class_evaluation_records ADD COLUMN student_no VARCHAR(64) NULL AFTER student_id");
-        ensureColumn("class_evaluation_records", "student_name",
-            "ALTER TABLE class_evaluation_records ADD COLUMN student_name VARCHAR(100) NULL AFTER student_no");
-        ensureColumn("class_evaluation_records", "class_name",
-            "ALTER TABLE class_evaluation_records ADD COLUMN class_name VARCHAR(100) NULL AFTER student_name");
-        ensureColumn("class_evaluation_records", "performance_level",
-            "ALTER TABLE class_evaluation_records ADD COLUMN performance_level VARCHAR(20) NULL AFTER class_name");
-        jdbcTemplate.execute("ALTER TABLE class_evaluation_records MODIFY COLUMN student_id BIGINT NULL");
     }
 
     public Map<String, Object> getOverview(Long teacherId, Long courseId, LocalDate sessionDate, Integer weekNumber) {
@@ -829,18 +750,6 @@ public class ClassEvaluationService {
 
     private String cellText(Cell cell) {
         return cell == null ? "" : DATA_FORMATTER.formatCellValue(cell).trim();
-    }
-
-    private void ensureColumn(String tableName, String columnName, String alterSql) {
-        Integer count = jdbcTemplate.queryForObject(
-            "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?",
-            Integer.class,
-            tableName,
-            columnName
-        );
-        if (count != null && count == 0) {
-            jdbcTemplate.execute(alterSql);
-        }
     }
 
     private Course requireCourseAccess(Long teacherId, Long courseId) {

@@ -13,8 +13,6 @@ import com.smartedu.mapper.HomeworkMapper;
 import com.smartedu.mapper.HomeworkSubmissionMapper;
 import com.smartedu.mapper.TeacherReminderMapper;
 import com.smartedu.mapper.UserMapper;
-import jakarta.annotation.PostConstruct;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,43 +41,17 @@ public class StudentLearningAnalysisService {
     private final CourseMapper courseMapper;
     private final UserMapper userMapper;
     private final TeacherReminderMapper teacherReminderMapper;
-    private final JdbcTemplate jdbcTemplate;
 
     public StudentLearningAnalysisService(HomeworkMapper homeworkMapper,
                                           HomeworkSubmissionMapper submissionMapper,
                                           CourseMapper courseMapper,
                                           UserMapper userMapper,
-                                          TeacherReminderMapper teacherReminderMapper,
-                                          JdbcTemplate jdbcTemplate) {
+                                          TeacherReminderMapper teacherReminderMapper) {
         this.homeworkMapper = homeworkMapper;
         this.submissionMapper = submissionMapper;
         this.courseMapper = courseMapper;
         this.userMapper = userMapper;
         this.teacherReminderMapper = teacherReminderMapper;
-        this.jdbcTemplate = jdbcTemplate;
-    }
-
-    @PostConstruct
-    public void ensureReminderTable() {
-        jdbcTemplate.execute("""
-            CREATE TABLE IF NOT EXISTS teacher_reminders (
-                id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-                course_id BIGINT NOT NULL COMMENT '课程 ID',
-                teacher_id BIGINT NOT NULL COMMENT '教师 ID',
-                student_id BIGINT NOT NULL COMMENT '学生 ID',
-                title VARCHAR(100) NOT NULL COMMENT '提醒标题',
-                content VARCHAR(500) NOT NULL COMMENT '提醒内容',
-                read_status TINYINT DEFAULT 0 COMMENT '是否已读：0-未读，1-已读',
-                read_time DATETIME NULL COMMENT '已读时间',
-                created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-                deleted TINYINT DEFAULT 0 COMMENT '逻辑删除',
-                KEY idx_student_id (student_id),
-                KEY idx_course_id (course_id),
-                KEY idx_teacher_id (teacher_id),
-                KEY idx_read_status (read_status)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='教师提醒表'
-            """);
     }
 
     public List<Map<String, Object>> getStudentCourses(Long studentId) {

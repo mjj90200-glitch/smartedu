@@ -14,8 +14,6 @@ import com.smartedu.mapper.StudentAiUsageLogMapper;
 import com.smartedu.mapper.StudentLearningNoteMapper;
 import com.smartedu.mapper.TeacherReminderMapper;
 import com.smartedu.vo.StudentLearningDashboardVO;
-import jakarta.annotation.PostConstruct;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -47,42 +45,19 @@ public class StudentLearningDashboardService {
     private final TeacherReminderMapper teacherReminderMapper;
     private final StudentAiUsageLogMapper studentAiUsageLogMapper;
     private final StudentLearningNoteMapper studentLearningNoteMapper;
-    private final JdbcTemplate jdbcTemplate;
 
     public StudentLearningDashboardService(HomeworkSubmissionMapper homeworkSubmissionMapper,
                                            HomeworkMapper homeworkMapper,
                                            CourseMapper courseMapper,
                                            TeacherReminderMapper teacherReminderMapper,
                                            StudentAiUsageLogMapper studentAiUsageLogMapper,
-                                           StudentLearningNoteMapper studentLearningNoteMapper,
-                                           JdbcTemplate jdbcTemplate) {
+                                           StudentLearningNoteMapper studentLearningNoteMapper) {
         this.homeworkSubmissionMapper = homeworkSubmissionMapper;
         this.homeworkMapper = homeworkMapper;
         this.courseMapper = courseMapper;
         this.teacherReminderMapper = teacherReminderMapper;
         this.studentAiUsageLogMapper = studentAiUsageLogMapper;
         this.studentLearningNoteMapper = studentLearningNoteMapper;
-        this.jdbcTemplate = jdbcTemplate;
-    }
-
-    @PostConstruct
-    public void ensureNoteTable() {
-        jdbcTemplate.execute("""
-            CREATE TABLE IF NOT EXISTS student_learning_notes (
-                id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-                user_id BIGINT NOT NULL,
-                note_date DATE NOT NULL,
-                completed_summary TEXT NULL,
-                pending_summary TEXT NULL,
-                ai_tool_summary VARCHAR(255) NULL,
-                reflection TEXT NULL,
-                created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-                updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-                deleted TINYINT DEFAULT 0,
-                UNIQUE KEY uk_user_note_date (user_id, note_date),
-                KEY idx_note_date (note_date)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='学生学习笔记'
-            """);
     }
 
     public StudentLearningDashboardVO getDashboard(Long userId, Integer days) {
