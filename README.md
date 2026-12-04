@@ -67,9 +67,14 @@ SmartEdu-Platform/
 ## 快速开始
 
 ### 数据库
-本机已有 `smartedu_platform` 库可直接使用；从零初始化请参考 `database/` 下的脚本
-（`schema.sql` 只覆盖基础表，完整 baseline 待补）。
-连接信息通过环境变量注入，本地可写在 `.vscode/backend.env`。
+从零初始化执行一份脚本即可（19 张表 + 4 个演示账号，可重复执行）：
+
+```bash
+mysql -u root -p < database/schema.sql
+```
+
+本机已有 `smartedu_platform` 库时跳过这一步。连接信息通过环境变量注入，
+本地写在 `.vscode/backend.env`（`SPRING_DATASOURCE_USERNAME` / `SPRING_DATASOURCE_PASSWORD`）。
 
 ### 后端启动
 ```bash

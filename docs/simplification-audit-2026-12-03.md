@@ -223,3 +223,21 @@
   避免重复 F5 时只看到 Spring 的 "Port 8080 was already in use"
 
 回归：`mvn compile` 通过；`vite build` 通过。
+
+## 10. 执行记录（第五批：数据库 baseline）
+
+- 用线上库结构导出 19 张在用表的 `CREATE TABLE IF NOT EXISTS`，生成
+  `database/schema.sql`（423 行，含 4 个演示账号，可重复执行）
+- 排除 11 张无实体、0 行、代码零引用的历史表（`ai_grade_log`、`ai_question_bank`、
+  `forum_posts`、`forum_replies`、`knowledge_relations`、`learning_analytics`、
+  `learning_analytics_detail`、`learning_resources`、`learning_warning`、`qa_items`、`questions`）
+- 删除 `database/` 下 32 个互相覆盖的 SQL、`smartedu-backend` 下 3 个迁移/测试 SQL
+  （合计 3552 行 → 423 行）
+- 删除 4 个 service 的 `@PostConstruct` 运行时建表/改表（`ClassEvaluationService`、
+  `StudentAiUsageLogService`、`StudentLearningAnalysisService`、`StudentLearningDashboardService`），
+  schema 不再由 Java 在启动时补
+- README 数据库段改为单条命令
+
+验证：在空库 `smartedu_fresh_test` 上执行两次（幂等）→ 19 张表、演示账号 id 从 1 开始；
+以该库冷启动后端 → 登录 200，`/student/learning/dashboard`、`/student/learning/reminders`、
+`/news/list` 均 200；`mvn compile` 通过。
