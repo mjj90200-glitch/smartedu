@@ -232,7 +232,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Document, Download, View, MagicStick, Lock, InfoFilled } from '@element-plus/icons-vue'
 import { get, postFile } from '@/utils/request'
@@ -345,14 +345,6 @@ const handleSubmit = async () => {
 
   submitting.value = true
   try {
-    const userStoreJson = localStorage.getItem('smartedu_user')
-    let token = ''
-    if (userStoreJson) {
-      try {
-        token = JSON.parse(userStoreJson).token || ''
-      } catch (e) {}
-    }
-
     const formData = new FormData()
     formData.append('homeworkId', String(submitForm.homeworkId))
     if (submitForm.file) {
@@ -404,9 +396,10 @@ const isOverdue = (endTime: string) => {
   return new Date(endTime) < new Date()
 }
 
-const getStatusType = (status: number) => ({ 0: 'info', 1: 'primary', 2: 'danger' }[status] || 'info')
+type TagType = 'primary' | 'success' | 'warning' | 'info' | 'danger'
+const getStatusType = (status: number): TagType => (({ 0: 'info', 1: 'primary', 2: 'danger' } as Record<number, TagType>)[status] || 'info')
 const getStatusText = (status: number) => ({ 0: '未开始', 1: '进行中', 2: '已截止' }[status] || '未知')
-const getSubmitStatusType = (status: number) => ({ 0: 'info', 1: 'warning', 2: 'success' }[status] || 'info')
+const getSubmitStatusType = (status: number): TagType => (({ 0: 'info', 1: 'warning', 2: 'success' } as Record<number, TagType>)[status] || 'info')
 const getSubmitStatusText = (status: number) => ({ 0: '未提交', 1: '待批改', 2: '已批改' }[status] || '未知')
 
 const getFileUrl = (url: string) => {

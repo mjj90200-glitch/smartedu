@@ -164,7 +164,7 @@ import MarkdownIt from 'markdown-it'
 import hljs from 'highlight.js'
 import 'highlight.js/styles/atom-one-light.css'
 import { useUserStore } from '@/store/modules/user'
-import { useAiChatStore } from '@/stores/aiChat'
+import { useAiChatStore } from '@/store/modules/aiChat'
 import {
   AgentStatus,
   sendChatMessageStream,
@@ -174,7 +174,7 @@ import {
 const userStore = useUserStore()
 const aiChatStore = useAiChatStore()
 
-const md = new MarkdownIt({
+const md: MarkdownIt = new MarkdownIt({
   html: true,
   linkify: true,
   breaks: true,

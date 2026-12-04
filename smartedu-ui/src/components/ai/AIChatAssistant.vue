@@ -174,14 +174,11 @@
 import { ref, computed, watch, nextTick, onMounted, h } from 'vue'
 import { useRoute } from 'vue-router'
 import { useUserStore } from '@/store/modules/user'
-import { useAiChatStore } from '@/stores/aiChat'
+import { useAiChatStore } from '@/store/modules/aiChat'
 import {
-  sendChatMessage,
-  sendChatMessageWithFile,
   sendChatMessageStream,
   sendChatMessageWithFileStream,
-  AgentStatus,
-  type ChatMessage
+  AgentStatus
 } from '@/api/ai'
 import {
   ChatDotRound,
@@ -228,7 +225,7 @@ const aiChatStore = useAiChatStore()
 
 // Markdown 渲染器
 // ========== P0 修复：添加 breaks: true，将 \n 转换为 <br> ==========
-const md = new MarkdownIt({
+const md: MarkdownIt = new MarkdownIt({
   html: true,        // 允许 HTML 标签
   linkify: true,     // 自动转换链接
   breaks: true,      // 核心：将单个 \n 转换为 <br>（解决换行显示问题）

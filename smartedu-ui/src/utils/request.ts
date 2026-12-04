@@ -1,4 +1,4 @@
-import axios, { type AxiosInstance, type AxiosRequestConfig, type AxiosResponse } from 'axios'
+import axios, { type AxiosInstance, type AxiosRequestConfig } from 'axios'
 import { ElMessage } from 'element-plus'
 
 // 响应数据接口
@@ -47,12 +47,12 @@ service.interceptors.request.use(
 
 // 响应拦截器
 service.interceptors.response.use(
-  (response: AxiosResponse<ApiResponse>) => {
-    const res = response.data
+  (response) => {
+    const res = response.data as ApiResponse
 
     // 成功
     if (res.code === 200) {
-      return res
+      return res as any
     }
 
     // 业务错误
@@ -89,19 +89,19 @@ service.interceptors.response.use(
 
 // 封装请求方法
 export function get<T = any>(url: string, params?: any): Promise<ApiResponse<T>> {
-  return service.get(url, { params })
+  return service.get(url, { params }) as unknown as Promise<ApiResponse<T>>
 }
 
 export function post<T = any>(url: string, data?: any, config?: AxiosRequestConfig): Promise<ApiResponse<T>> {
-  return service.post(url, data, config)
+  return service.post(url, data, config) as unknown as Promise<ApiResponse<T>>
 }
 
 export function put<T = any>(url: string, data?: any): Promise<ApiResponse<T>> {
-  return service.put(url, data)
+  return service.put(url, data) as unknown as Promise<ApiResponse<T>>
 }
 
 export function del<T = any>(url: string, params?: any): Promise<ApiResponse<T>> {
-  return service.delete(url, { params })
+  return service.delete(url, { params }) as unknown as Promise<ApiResponse<T>>
 }
 
 // 文件上传专用方法（使用 FormData）
@@ -110,7 +110,19 @@ export function postFile<T = any>(url: string, formData: FormData): Promise<ApiR
     headers: {
       'Content-Type': 'multipart/form-data'
     }
-  })
+  }) as unknown as Promise<ApiResponse<T>>
 }
 
-export default service
+// 拦截器已解包 response.data，这里把默认导出标注成解包后的签名，
+// 这样所有 `request.get(...)` 的调用方都能直接拿到 ApiResponse<T>
+type ApiClient = {
+  (config: AxiosRequestConfig): Promise<ApiResponse<any>>
+  get<T = any>(url: string, config?: AxiosRequestConfig): Promise<ApiResponse<T>>
+  post<T = any>(url: string, data?: any, config?: AxiosRequestConfig): Promise<ApiResponse<T>>
+  put<T = any>(url: string, data?: any, config?: AxiosRequestConfig): Promise<ApiResponse<T>>
+  delete<T = any>(url: string, config?: AxiosRequestConfig): Promise<ApiResponse<T>>
+}
+
+const request = service as unknown as ApiClient
+
+export default request

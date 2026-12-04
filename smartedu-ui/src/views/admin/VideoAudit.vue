@@ -229,7 +229,7 @@ const getCoverUrl = (url: string): string => {
 }
 
 // 通过审核
-const handleApprove = async (video: VideoItem) => {
+const handleApprove = async (video: any) => {
   try {
     await ElMessageBox.confirm(`确定通过视频"${video.title}"的审核吗？`, '确认通过', {
       type: 'success'
@@ -250,7 +250,7 @@ const handleApprove = async (video: VideoItem) => {
 }
 
 // 显示拒绝弹窗
-const showRejectDialog = (video: VideoItem) => {
+const showRejectDialog = (video: any) => {
   currentVideo.value = video
   rejectReason.value = ''
   rejectDialogVisible.value = true
@@ -286,7 +286,7 @@ const handleReject = async () => {
 }
 
 // 删除视频
-const handleDelete = async (video: VideoItem) => {
+const handleDelete = async (video: any) => {
   try {
     await ElMessageBox.confirm(`确定删除视频"${video.title}"吗？此操作不可恢复。`, '确认删除', {
       type: 'warning'

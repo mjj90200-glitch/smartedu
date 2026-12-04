@@ -124,7 +124,7 @@
 
       <div v-if="replies.length === 0" class="empty-replies">
         <el-empty description="暂无回复，快来抢沙发吧！">
-          <el-button type="primary" @click="() => document.querySelector('.post-reply')?.scrollIntoView({ behavior: 'smooth' })">
+          <el-button type="primary" @click="scrollToReply">
             写下第一个回复
           </el-button>
         </el-empty>
@@ -369,10 +369,6 @@ const replyContent = ref('')
 // 计算属性
 const currentUserId = computed(() => userStore.userInfo?.id)
 const isAdmin = computed(() => userStore.isAdmin())
-
-const canDeleteTopic = computed(() => {
-  return topic.value?.userId === currentUserId.value || isAdmin.value
-})
 
 const canAcceptReply = computed(() => {
   return topic.value?.userId === currentUserId.value && topic.value?.isSolved !== 1
@@ -640,14 +636,9 @@ const handleDeleteReply = async (replyId: number) => {
   }
 }
 
-// 获取分类标签类型
-const getCategoryType = (category: string): string => {
-  const types: Record<string, string> = {
-    QUESTION: 'primary',
-    DISCUSSION: 'warning',
-    SHARE: 'success'
-  }
-  return types[category] || 'info'
+// 滚动到回复框
+const scrollToReply = () => {
+  document.querySelector('.post-reply')?.scrollIntoView({ behavior: 'smooth' })
 }
 
 // 获取分类标签文字
