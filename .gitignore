@@ -1,10 +1,5 @@
 # Docker 部署相关
 .env
-docker-compose.yml
-Dockerfile
-.dockerignore
-deploy.sh
-deploy.bat
 
 # MySQL 数据目录
 mysql/

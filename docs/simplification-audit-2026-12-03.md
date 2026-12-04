@@ -254,3 +254,19 @@
 - 移除 `build:safe`、`build:skiptypes` 两个绕过类型检查的脚本
 
 验证：`npx vue-tsc --noEmit` **0 错误**；`npm run build`（vue-tsc + vite build）通过。
+
+## 12. 执行记录（第七批：部署补齐）
+
+- `smartedu-backend/Dockerfile`：多阶段构建（maven:3.9-temurin-17 → eclipse-temurin:17-jre）
+- `smartedu-ui/Dockerfile` + `nginx.conf`：node:20-alpine 构建 → nginx 托管，
+  `/api` 与 `/uploads` 反代到 `backend:8080`，其余路径 SPA 回退
+- `docker-compose.yml`：mysql:8.0（挂载 `database/schema.sql` 自动初始化，带 healthcheck）
+  + backend + frontend；端口可用环境变量覆盖（MYSQL_PORT/BACKEND_PORT/FRONTEND_PORT）
+- `.env.example` 重写为 compose 实际读取的变量
+- `.gitignore` 不再忽略 Dockerfile/docker-compose/.dockerignore（之前把部署资产也忽略了）
+- `package.json` 移除失效的 `lint` 脚本（仓库没有 eslint 依赖与配置）
+- README 增加 Docker 一键启动
+
+验证：`docker compose config` 通过；两个镜像构建成功；测试栈（13000/18081/13307）内
+前端 200、nginx 代理 `/api` 200、`student001/123456` 登录 200、`/login` SPA 回退 200；
+测试后 `docker compose down -v` 清理。
