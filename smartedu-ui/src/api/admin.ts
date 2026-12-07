@@ -1,4 +1,4 @@
-import { get } from '@/utils/request'
+import { get, post, put } from '@/utils/request'
 
 export interface AdminTrendPoint {
   date: string
@@ -52,6 +52,45 @@ export interface PageResult<T> {
   pageSize: number
 }
 
+export interface AdminUser {
+  id: number
+  username: string
+  realName?: string
+  email?: string
+  phone?: string
+  role: string
+  grade?: string
+  major?: string
+  className?: string
+  department?: string
+  title?: string
+  status: number
+  lastLoginTime?: string
+  createdAt?: string
+}
+
+export interface UserQuery {
+  pageNum: number
+  pageSize: number
+  keyword?: string
+  role?: string
+  status?: number
+}
+
+export interface CreateUserPayload {
+  username: string
+  password: string
+  realName: string
+  role: string
+  email?: string
+  phone?: string
+  grade?: string
+  major?: string
+  className?: string
+  department?: string
+  title?: string
+}
+
 export interface ErrorQuery {
   pageNum: number
   pageSize: number
@@ -63,5 +102,10 @@ export interface ErrorQuery {
 export const adminApi = {
   getOverview: () => get<AdminOverview>('/admin/overview'),
   getErrors: (params: ErrorQuery) => get<PageResult<AdminErrorItem>>('/admin/errors', params),
-  getErrorDetail: (id: number) => get<AdminErrorItem>(`/admin/errors/${id}`)
+  getErrorDetail: (id: number) => get<AdminErrorItem>(`/admin/errors/${id}`),
+  getUsers: (params: UserQuery) => get<PageResult<AdminUser>>('/admin/users', params),
+  createUser: (data: CreateUserPayload) => post<number>('/admin/users', data),
+  changeRole: (id: number, role: string) => put<void>(`/admin/users/${id}/role`, { role }),
+  changeStatus: (id: number, status: number) => put<void>(`/admin/users/${id}/status`, { status }),
+  resetPassword: (id: number, newPassword: string) => put<void>(`/admin/users/${id}/password`, { newPassword })
 }

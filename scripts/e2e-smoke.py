@@ -66,6 +66,15 @@ def call_status(name, method, path, token, expected, body=None, timeout=60):
     return js
 
 
+def call_biz_error(name, method, path, token=None, body=None):
+    status, js, _ = http(method, path, token, body)
+    code = js.get("code") if isinstance(js, dict) else None
+    ok = status == 200 and code not in (200, None)
+    RESULTS.append({"name": name, "status": status, "code": code, "ok": ok,
+                    "msg": f"expected business error, got code {code}"})
+    return js
+
+
 def upload(name, path, token, fields, files, timeout=180):
     cmd = ["curl", "-s", "-w", "\n%{http_code}", "--max-time", str(timeout),
            "-X", "POST", BASE + path, "-H", "Authorization: Bearer " + token]
@@ -260,6 +269,44 @@ if diag_rows:
     RESULTS.append({"name": "堆栈不含敏感信息", "status": 200, "code": 200,
                     "ok": "IllegalStateException" in stack and "password" not in stack.lower(),
                     "msg": "stack checked"})
+
+# ---------------- 管理员用户管理 ----------------
+users_page = call("用户列表", "GET", "/admin/users?pageNum=1&pageSize=100", admin)
+user_rows = ((users_page or {}).get("data") or {}).get("list") or []
+probe = next((u for u in user_rows if u.get("username") == "e2e_probe"), None)
+if probe is None:
+    created = call("创建探针账号", "POST", "/admin/users", admin, {
+        "username": "e2e_probe", "password": "probe123", "realName": "E2E 探针",
+        "role": "TEACHER", "department": "测试"})
+    probe_id = (created or {}).get("data")
+else:
+    probe_id = probe["id"]
+
+if probe_id:
+    call("重置探针密码", "PUT", f"/admin/users/{probe_id}/password", admin, {"newPassword": "probe123"})
+    call("启用探针账号", "PUT", f"/admin/users/{probe_id}/status", admin, {"status": 1})
+    probe_token = login("e2e_probe", "probe123")
+    RESULTS.append({"name": "探针账号可登录", "status": 200, "code": 200 if probe_token else 500,
+                    "ok": bool(probe_token), "msg": "login"})
+
+    call("禁用探针账号", "PUT", f"/admin/users/{probe_id}/status", admin, {"status": 0})
+    status, js, _ = http("POST", "/auth/login", body={"username": "e2e_probe", "password": "probe123"})
+    RESULTS.append({"name": "禁用后无法登录", "status": status,
+                    "code": js.get("code") if isinstance(js, dict) else None,
+                    "ok": not (status == 200 and isinstance(js, dict) and js.get("code") == 200),
+                    "msg": (js or {}).get("message", "")})
+
+    call("重置探针新密码", "PUT", f"/admin/users/{probe_id}/password", admin, {"newPassword": "probe456"})
+    call("重新启用探针", "PUT", f"/admin/users/{probe_id}/status", admin, {"status": 1})
+    new_token = login("e2e_probe", "probe456")
+    RESULTS.append({"name": "重置后的新密码可登录", "status": 200, "code": 200 if new_token else 500,
+                    "ok": bool(new_token), "msg": "login"})
+    call("结束禁用探针", "PUT", f"/admin/users/{probe_id}/status", admin, {"status": 0})
+
+call_biz_error("公开注册 ADMIN 被拒", "POST", "/auth/register", None, {
+    "username": "hacker" + str(int(time.time())), "password": "123456",
+    "realName": "越权", "role": "ADMIN"})
+call_status("教师访问用户接口（期望 403）", "GET", "/admin/users", teacher, 403)
 
 # ---------------- 健康检查 ----------------
 call("Actuator 健康", "GET", "/actuator/health", None)
