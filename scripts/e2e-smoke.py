@@ -57,6 +57,14 @@ def call(name, method, path, token=None, body=None, timeout=60):
     return record(name, status, js)
 
 
+def call_status(name, method, path, token, expected, body=None, timeout=60):
+    status, js, _ = http(method, path, token, body, timeout)
+    ok = status == expected
+    RESULTS.append({"name": name, "status": status, "code": js.get("code") if isinstance(js, dict) else None,
+                    "ok": ok, "msg": f"expected {expected}, got {status}"})
+    return js
+
+
 def upload(name, path, token, fields, files, timeout=180):
     cmd = ["curl", "-s", "-w", "\n%{http_code}", "--max-time", str(timeout),
            "-X", "POST", BASE + path, "-H", "Authorization: Bearer " + token]
@@ -81,7 +89,7 @@ def login(user, pwd="123456"):
 
 
 # ---------------- 登录 ----------------
-admin = login("admin")
+admin = login("admin") or login("admin001")
 teacher = login("teacher001")
 student = login("student001")
 record("登录 admin", 200 if admin else 500, {"code": 200 if admin else 0}, "admin")
@@ -227,6 +235,14 @@ if course_id:
          {"homeworkId": homework_id, "courseId": course_id}, timeout=120)
     call("AI 资源推荐", "GET", f"/ai/analysis/resource-recommend?studentId=1&courseId={course_id}", teacher, timeout=120)
     call("AI 知识图谱", "GET", f"/ai/analysis/knowledge-map/1?courseId={course_id}", teacher, timeout=120)
+
+# ---------------- 管理员运维台（Phase 1 只读） ----------------
+call("运维台概览", "GET", "/admin/overview", admin)
+err_page = call("错误日志分页", "GET", "/admin/errors?pageNum=1&pageSize=5", admin)
+err_rows = ((err_page or {}).get("data") or {}).get("list") or []
+if err_rows:
+    call("错误日志详情（含堆栈）", "GET", f"/admin/errors/{err_rows[0]['id']}", admin)
+call_status("教师访问管理接口（期望 403）", "GET", "/admin/overview", teacher, 403)
 
 # ---------------- 健康检查 ----------------
 call("Actuator 健康", "GET", "/actuator/health", None)
