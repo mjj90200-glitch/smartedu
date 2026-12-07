@@ -421,3 +421,22 @@ VALUES
   ('teacher001', '$2b$10$Dt7GrFJ/PT/CpRYRro08C.CnZv0uVOvnN7QFzQqy2ie8T1wjOJVqS', '王老师', 'wang@example.com', 'TEACHER', NULL, NULL, NULL, '计算机学院', '副教授', 1),
   ('admin001',  '$2b$10$Dt7GrFJ/PT/CpRYRro08C.CnZv0uVOvnN7QFzQqy2ie8T1wjOJVqS', '管理员', 'admin@example.com', 'ADMIN', NULL, NULL, NULL, NULL, NULL, 1)
 ON DUPLICATE KEY UPDATE `username` = `username`;
+-- ------------------------------------------------------------
+-- 系统错误日志（管理员运维台）
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `app_error_logs` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `occurred_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '发生时间',
+  `method` varchar(10) DEFAULT NULL COMMENT 'HTTP 方法',
+  `path` varchar(500) DEFAULT NULL COMMENT '请求路径',
+  `status` int DEFAULT NULL COMMENT 'HTTP 状态码',
+  `exception_class` varchar(255) DEFAULT NULL COMMENT '异常类名',
+  `message` varchar(1000) DEFAULT NULL COMMENT '异常消息（截断）',
+  `stack_trace` text COMMENT '堆栈（截断）',
+  `user_id` bigint DEFAULT NULL COMMENT '用户 ID',
+  `created_at` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '入库时间',
+  PRIMARY KEY (`id`),
+  KEY `idx_occurred_at` (`occurred_at`),
+  KEY `idx_path` (`path`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='系统错误日志';
+
