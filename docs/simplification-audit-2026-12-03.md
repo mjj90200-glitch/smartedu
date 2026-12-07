@@ -356,3 +356,24 @@
 
 E2E 结果：66/66 通过；DeepSeek 实际生成了作业解析内容与批改评语。
 测试数据保留一套 `E2E-` 前缀数据（课程、作业、提交、帖子、视频）。
+
+## 19. 执行记录（第十四批：课堂评估导致路由不切换）
+
+**现象**：教师端点过「课堂评估」后，其他菜单 URL 会变但页面内容不换（看起来像跳转不了）。
+
+**根因（两个叠加）**：
+1. `ClassEvaluation.vue` 的 `el-time-picker`（`value-format` + 空/异常值）在渲染阶段抛
+   `Cannot read properties of undefined (reading 'hour')`；
+2. 该错误连带卸载阶段 `setRef` 报 `Cannot read properties of null (reading 'exposed')`，
+   使 Vue 的 router-view 补丁中断，旧页面 DOM 不卸载。
+
+**修复**：
+- 两个 `el-time-picker` 换成 `el-time-select`（字符串 HH:mm），保存时补 `:00`，
+  加载时截取前 5 位
+- 顺带修复重复保存课堂评估时 `Duplicate entry ... uk_session_student`：
+  `class_evaluation_records` 有 `deleted` 字段（全局逻辑删除），但唯一键不含 deleted，
+  `delete()` 只是 UPDATE。新增 `deleteBySessionIdPhysically` 改为物理删除
+
+**验证**：Chrome 无头自动化遍历三端 22 个页面切换，全部成功且 0 页面错误；
+课堂评估连续保存两次均 200；点赞↔取消↔再点赞、收藏↔取消、同日笔记两次保存均正常。
+E2E 脚本加入“重复保存课堂评估”回归步骤。

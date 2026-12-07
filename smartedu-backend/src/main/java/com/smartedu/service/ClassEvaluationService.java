@@ -195,8 +195,8 @@ public class ClassEvaluationService {
             sessionMapper.updateById(session);
         }
 
-        recordMapper.delete(new LambdaQueryWrapper<ClassEvaluationRecord>()
-            .eq(ClassEvaluationRecord::getSessionId, session.getId()));
+        // 物理删除：uk_session_student 不含 deleted，逻辑删除会导致重新保存撞唯一键
+        recordMapper.deleteBySessionIdPhysically(session.getId());
 
         for (Map<String, Object> row : normalizedRows) {
             ClassEvaluationRecord record = new ClassEvaluationRecord();
