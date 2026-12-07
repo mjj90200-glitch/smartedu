@@ -26,8 +26,12 @@ DSH_HOME=/path/to/home DEEPSEEK_API_KEY=sk-... \
 
 - `dsh-mcp-client` 支持 `streamable-http`，配置项是 `serverName/transport/url/headers`
 - 工具在模型侧的名字是 `mcp__<serverName>__<tool>`
-- 第一次探测用 `server/discover`，再 `tools/list`；手写不完整 stub 会被判定为
-  `server is disconnected`。**生产必须用官方 SDK（Java 0.18.5）实现服务端**
+- 客户端先尝试 `server/discover`；**服务端必须对它返回 -32601**，客户端才会回退到
+  `initialize`（DeepWiki 也是这么做的）
+- 响应必须是 `text/event-stream`：`event: message` + `data: {...}`；普通 JSON 会被判定断连
+- 支持 `initialize` → `notifications/initialized`(202) → `tools/list` → `tools/call`
+- `tools/call` 结果：`{"content":[{"type":"text","text":"..."}],"isError":false}`
+- GET /mcp 可以返回 405，不影响握手
 - 用公开的 DeepWiki MCP 验证成功：`mcp__xiaozhi__ask_wiki_question` 等工具出现在模型工具表里
 
 ## 未解决 / 必须处理
@@ -37,8 +41,8 @@ DSH_HOME=/path/to/home DEEPSEEK_API_KEY=sk-... \
   → P0 的 sidecar 必须提供**自定义 bundle**（复制 sdk-minimal 的 cordis.patch，
   去掉 subprocess/pty/terminal/persistent-bash 行），不能只靠 patch
 - 系统提示词：`DSH_SYSTEM_PROMPT` 在 sdk-minimal 上生效；sidecar 每会话用环境变量注入
-- MCP Java SDK 侧尚未在本 spike 中验证；Task 2 第一步先用 Java SDK 起一个
-  `initialize + tools/list` 的最小服务，再用上面的 probe 验证连通
+- Task 2 已改为**手写 Spring MVC MCP 服务端**，不引 Java SDK：
+  SSE + `server/discover` 回 -32601 + 工具注册表，已用本地 stub 验证能调通 `ping_tool`
 
 ## 复现
 
