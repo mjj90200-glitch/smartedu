@@ -6,6 +6,7 @@
     E2E_BASE_URL=http://localhost:18080/api python3 scripts/e2e-smoke.py
 
 会创建 E2E- 前缀的课程/作业/帖子/视频等测试数据；需要后端已启动并配置好 AI Key。
+验证「错误采集」时后端需以 --app.diagnostics.enabled=true 启动（默认关闭）。
 """
 import json
 import os
@@ -57,6 +58,23 @@ def call(name, method, path, token=None, body=None, timeout=60):
     return record(name, status, js)
 
 
+def call_status(name, method, path, token, expected, body=None, timeout=60):
+    status, js, _ = http(method, path, token, body, timeout)
+    ok = status == expected
+    RESULTS.append({"name": name, "status": status, "code": js.get("code") if isinstance(js, dict) else None,
+                    "ok": ok, "msg": f"expected {expected}, got {status}"})
+    return js
+
+
+def call_biz_error(name, method, path, token=None, body=None):
+    status, js, _ = http(method, path, token, body)
+    code = js.get("code") if isinstance(js, dict) else None
+    ok = status == 200 and code not in (200, None)
+    RESULTS.append({"name": name, "status": status, "code": code, "ok": ok,
+                    "msg": f"expected business error, got code {code}"})
+    return js
+
+
 def upload(name, path, token, fields, files, timeout=180):
     cmd = ["curl", "-s", "-w", "\n%{http_code}", "--max-time", str(timeout),
            "-X", "POST", BASE + path, "-H", "Authorization: Bearer " + token]
@@ -81,7 +99,7 @@ def login(user, pwd="123456"):
 
 
 # ---------------- 登录 ----------------
-admin = login("admin")
+admin = login("admin") or login("admin001")
 teacher = login("teacher001")
 student = login("student001")
 record("登录 admin", 200 if admin else 500, {"code": 200 if admin else 0}, "admin")
@@ -227,6 +245,68 @@ if course_id:
          {"homeworkId": homework_id, "courseId": course_id}, timeout=120)
     call("AI 资源推荐", "GET", f"/ai/analysis/resource-recommend?studentId=1&courseId={course_id}", teacher, timeout=120)
     call("AI 知识图谱", "GET", f"/ai/analysis/knowledge-map/1?courseId={course_id}", teacher, timeout=120)
+
+# ---------------- 管理员运维台（Phase 1 只读） ----------------
+call("运维台概览", "GET", "/admin/overview", admin)
+err_page = call("错误日志分页", "GET", "/admin/errors?pageNum=1&pageSize=5", admin)
+err_rows = ((err_page or {}).get("data") or {}).get("list") or []
+if err_rows:
+    call("错误日志详情（含堆栈）", "GET", f"/admin/errors/{err_rows[0]['id']}", admin)
+call_status("教师访问管理接口（期望 403）", "GET", "/admin/overview", teacher, 403)
+
+before_page = call("错误日志分页（诊断前）", "GET", "/admin/errors?pageNum=1&pageSize=1", admin)
+before_total = ((before_page or {}).get("data") or {}).get("total") or 0
+call_status("诊断接口触发 500（期望 500）", "POST", "/admin/diagnostics/throw", admin, 500)
+time.sleep(2)
+after_page = call("错误日志分页（诊断后）", "GET", "/admin/errors?pageNum=1&pageSize=1", admin)
+after_total = ((after_page or {}).get("data") or {}).get("total") or 0
+RESULTS.append({"name": "诊断异常已落库", "status": 200, "code": 200,
+                "ok": after_total > before_total, "msg": f"{before_total} -> {after_total}"})
+diag_rows = ((after_page or {}).get("data") or {}).get("list") or []
+if diag_rows:
+    detail = call("诊断错误详情", "GET", f"/admin/errors/{diag_rows[0]['id']}", admin)
+    stack = ((detail or {}).get("data") or {}).get("stackTrace") or ""
+    RESULTS.append({"name": "堆栈不含敏感信息", "status": 200, "code": 200,
+                    "ok": "IllegalStateException" in stack and "password" not in stack.lower(),
+                    "msg": "stack checked"})
+
+# ---------------- 管理员用户管理 ----------------
+users_page = call("用户列表", "GET", "/admin/users?pageNum=1&pageSize=100", admin)
+user_rows = ((users_page or {}).get("data") or {}).get("list") or []
+probe = next((u for u in user_rows if u.get("username") == "e2e_probe"), None)
+if probe is None:
+    created = call("创建探针账号", "POST", "/admin/users", admin, {
+        "username": "e2e_probe", "password": "probe123", "realName": "E2E 探针",
+        "role": "TEACHER", "department": "测试"})
+    probe_id = (created or {}).get("data")
+else:
+    probe_id = probe["id"]
+
+if probe_id:
+    call("重置探针密码", "PUT", f"/admin/users/{probe_id}/password", admin, {"newPassword": "probe123"})
+    call("启用探针账号", "PUT", f"/admin/users/{probe_id}/status", admin, {"status": 1})
+    probe_token = login("e2e_probe", "probe123")
+    RESULTS.append({"name": "探针账号可登录", "status": 200, "code": 200 if probe_token else 500,
+                    "ok": bool(probe_token), "msg": "login"})
+
+    call("禁用探针账号", "PUT", f"/admin/users/{probe_id}/status", admin, {"status": 0})
+    status, js, _ = http("POST", "/auth/login", body={"username": "e2e_probe", "password": "probe123"})
+    RESULTS.append({"name": "禁用后无法登录", "status": status,
+                    "code": js.get("code") if isinstance(js, dict) else None,
+                    "ok": not (status == 200 and isinstance(js, dict) and js.get("code") == 200),
+                    "msg": (js or {}).get("message", "")})
+
+    call("重置探针新密码", "PUT", f"/admin/users/{probe_id}/password", admin, {"newPassword": "probe456"})
+    call("重新启用探针", "PUT", f"/admin/users/{probe_id}/status", admin, {"status": 1})
+    new_token = login("e2e_probe", "probe456")
+    RESULTS.append({"name": "重置后的新密码可登录", "status": 200, "code": 200 if new_token else 500,
+                    "ok": bool(new_token), "msg": "login"})
+    call("结束禁用探针", "PUT", f"/admin/users/{probe_id}/status", admin, {"status": 0})
+
+call_biz_error("公开注册 ADMIN 被拒", "POST", "/auth/register", None, {
+    "username": "hacker" + str(int(time.time())), "password": "123456",
+    "realName": "越权", "role": "ADMIN"})
+call_status("教师访问用户接口（期望 403）", "GET", "/admin/users", teacher, 403)
 
 # ---------------- 健康检查 ----------------
 call("Actuator 健康", "GET", "/actuator/health", None)

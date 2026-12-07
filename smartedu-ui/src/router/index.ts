@@ -106,6 +106,12 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '管理后台', requiresAuth: true, roles: ['ADMIN'] },
     children: [
       {
+        path: 'console',
+        name: 'AdminConsole',
+        component: () => import('@/views/admin/AdminConsole.vue'),
+        meta: { title: '运维台', icon: 'Monitor' }
+      },
+      {
         path: 'news',
         name: 'NewsManage',
         component: () => import('@/views/admin/NewsManage.vue'),

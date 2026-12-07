@@ -32,3 +32,6 @@ Thumbs.db
 
 # 临时文件
 tmp/
+
+# superpowers scratch workspace
+.superpowers/

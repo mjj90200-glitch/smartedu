@@ -1,0 +1,111 @@
+import { get, post, put } from '@/utils/request'
+
+export interface AdminTrendPoint {
+  date: string
+  newUsers: number
+  submissions: number
+}
+
+export interface AdminErrorItem {
+  id: number
+  occurredAt: string
+  method?: string
+  path?: string
+  status?: number
+  exceptionClass?: string
+  message?: string
+  userId?: number
+  stackTrace?: string
+}
+
+export interface AdminOverview {
+  userStats: {
+    total: number
+    enabledCount: number
+    disabledCount: number
+    studentCount: number
+    teacherCount: number
+    adminCount: number
+    newToday: number
+  }
+  homeworkStats: {
+    total: number
+    published: number
+    pendingGrading: number
+  }
+  videoStats: {
+    pending: number
+    approved: number
+  }
+  newsStats: {
+    total: number
+    today: number
+  }
+  trend: AdminTrendPoint[]
+  recentErrors: AdminErrorItem[]
+}
+
+export interface PageResult<T> {
+  list: T[]
+  total: number
+  pageNum: number
+  pageSize: number
+}
+
+export interface AdminUser {
+  id: number
+  username: string
+  realName?: string
+  email?: string
+  phone?: string
+  role: string
+  grade?: string
+  major?: string
+  className?: string
+  department?: string
+  title?: string
+  status: number
+  lastLoginTime?: string
+  createdAt?: string
+}
+
+export interface UserQuery {
+  pageNum: number
+  pageSize: number
+  keyword?: string
+  role?: string
+  status?: number
+}
+
+export interface CreateUserPayload {
+  username: string
+  password: string
+  realName: string
+  role: string
+  email?: string
+  phone?: string
+  grade?: string
+  major?: string
+  className?: string
+  department?: string
+  title?: string
+}
+
+export interface ErrorQuery {
+  pageNum: number
+  pageSize: number
+  path?: string
+  from?: string
+  to?: string
+}
+
+export const adminApi = {
+  getOverview: () => get<AdminOverview>('/admin/overview'),
+  getErrors: (params: ErrorQuery) => get<PageResult<AdminErrorItem>>('/admin/errors', params),
+  getErrorDetail: (id: number) => get<AdminErrorItem>(`/admin/errors/${id}`),
+  getUsers: (params: UserQuery) => get<PageResult<AdminUser>>('/admin/users', params),
+  createUser: (data: CreateUserPayload) => post<number>('/admin/users', data),
+  changeRole: (id: number, role: string) => put<void>(`/admin/users/${id}/role`, { role }),
+  changeStatus: (id: number, status: number) => put<void>(`/admin/users/${id}/status`, { status }),
+  resetPassword: (id: number, newPassword: string) => put<void>(`/admin/users/${id}/password`, { newPassword })
+}

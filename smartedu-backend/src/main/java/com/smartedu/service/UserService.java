@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Set;
 
 /**
  * 用户服务类
@@ -24,6 +25,9 @@ import java.time.LocalDateTime;
  */
 @Service
 public class UserService extends ServiceImpl<UserMapper, User> {
+
+    /** 公开注册只允许学生与教师，管理员账号由管理端创建 */
+    private static final Set<String> PUBLIC_ROLES = Set.of("STUDENT", "TEACHER");
 
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
@@ -75,6 +79,11 @@ public class UserService extends ServiceImpl<UserMapper, User> {
      */
     @Transactional
     public void register(RegisterRequest request) {
+        String role = request.getRole() == null ? "" : request.getRole().trim().toUpperCase();
+        if (!PUBLIC_ROLES.contains(role)) {
+            throw new BusinessException("不允许注册该角色");
+        }
+
         // 1. 检查用户名是否已存在
         LambdaQueryWrapper<User> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(User::getUsername, request.getUsername());
@@ -91,7 +100,7 @@ public class UserService extends ServiceImpl<UserMapper, User> {
         user.setRealName(request.getRealName());
         user.setEmail(request.getEmail());
         user.setPhone(request.getPhone());
-        user.setRole(request.getRole());
+        user.setRole(role);
         user.setGrade(request.getGrade());
         user.setMajor(request.getMajor());
         user.setClassName(request.getClassName());
