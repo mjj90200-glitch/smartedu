@@ -1,11 +1,16 @@
 package com.smartedu.common.exception;
 
 import com.smartedu.common.result.Result;
+import com.smartedu.security.JwtAuthenticationToken;
+import com.smartedu.service.ErrorLogRecorder;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.validation.BindException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -22,6 +27,12 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    private final ErrorLogRecorder errorLogRecorder;
+
+    public GlobalExceptionHandler(ErrorLogRecorder errorLogRecorder) {
+        this.errorLogRecorder = errorLogRecorder;
+    }
 
     /**
      * 业务异常处理
@@ -87,12 +98,27 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * 其他未知异常处理
+     * 其他未知异常处理：返回真正的 HTTP 500，并异步记录到系统错误日志。
      */
     @ExceptionHandler(Exception.class)
-    public Result<?> handleException(Exception e) {
+    public ResponseEntity<Result<?>> handleException(Exception e, HttpServletRequest request) {
         log.error("系统异常：", e);
-        return Result.error("系统繁忙，请稍后重试");
+        errorLogRecorder.record(
+                request.getMethod(),
+                request.getRequestURI(),
+                HttpStatus.INTERNAL_SERVER_ERROR.value(),
+                e,
+                currentUserId());
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(Result.error("系统繁忙，请稍后重试"));
+    }
+
+    private Long currentUserId() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication instanceof JwtAuthenticationToken token) {
+            return token.getUserId();
+        }
+        return null;
     }
 
     /**
