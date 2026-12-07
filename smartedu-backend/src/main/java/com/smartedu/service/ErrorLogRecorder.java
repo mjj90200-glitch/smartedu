@@ -16,8 +16,8 @@ import java.time.LocalDateTime;
 /**
  * 系统错误日志记录器。
  *
- * <p>未处理异常由 {@code GlobalExceptionHandler} 调用本类异步落库；
- * 写入失败只记录 warn，绝不影响原始响应。</p>
+ * <p>未处理异常由 {@code GlobalExceptionHandler} 在请求线程上提取时间、消息与堆栈，
+ * 再异步落库；写入失败只记录 warn，绝不影响原始响应。</p>
  */
 @Component
 public class ErrorLogRecorder {
@@ -37,22 +37,26 @@ public class ErrorLogRecorder {
         this.mapper = mapper;
     }
 
-    @Async
-    public void record(String method, String path, Integer status, Throwable error, Long userId) {
+    @Async("errorLogExecutor")
+    public void record(LocalDateTime occurredAt,
+                       String method,
+                       String path,
+                       Integer status,
+                       String exceptionClass,
+                       String message,
+                       String stackTrace,
+                       Long userId) {
         try {
-            LocalDateTime now = LocalDateTime.now();
             AppErrorLog entry = new AppErrorLog();
-            entry.setOccurredAt(now);
-            entry.setCreatedAt(now);
+            entry.setOccurredAt(occurredAt != null ? occurredAt : LocalDateTime.now());
+            entry.setCreatedAt(LocalDateTime.now());
             entry.setMethod(truncate(method, METHOD_MAX));
             entry.setPath(truncate(path, PATH_MAX));
             entry.setStatus(status);
+            entry.setExceptionClass(truncate(exceptionClass, CLASS_MAX));
+            entry.setMessage(truncate(message, MESSAGE_MAX));
+            entry.setStackTrace(truncate(stackTrace, STACK_MAX));
             entry.setUserId(userId);
-            if (error != null) {
-                entry.setExceptionClass(truncate(error.getClass().getName(), CLASS_MAX));
-                entry.setMessage(truncate(error.getMessage(), MESSAGE_MAX));
-                entry.setStackTrace(truncate(stackTraceOf(error), STACK_MAX));
-            }
             mapper.insert(entry);
         } catch (Exception e) {
             log.warn("记录系统错误日志失败：{}", e.getMessage());
@@ -82,7 +86,13 @@ public class ErrorLogRecorder {
         return value.length() <= max ? value : value.substring(0, max);
     }
 
-    private static String stackTraceOf(Throwable error) {
+    /**
+     * 在请求线程上提取堆栈，避免异步任务持有 Throwable 引用。
+     */
+    public static String stackTraceOf(Throwable error) {
+        if (error == null) {
+            return null;
+        }
         StringWriter writer = new StringWriter();
         error.printStackTrace(new PrintWriter(writer));
         return writer.toString();

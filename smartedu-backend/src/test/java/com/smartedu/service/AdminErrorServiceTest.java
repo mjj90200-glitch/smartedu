@@ -23,6 +23,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
@@ -64,6 +65,17 @@ class AdminErrorServiceTest {
 
         assertEquals(9L, vo.getId());
         assertEquals("STACKTRACE", vo.getStackTrace());
+    }
+
+    @Test
+    void listDegradesToEmptyWhenTableMissing() {
+        when(errorLogMapper.selectPage(any(Page.class), any()))
+                .thenThrow(new org.springframework.dao.DataAccessResourceFailureException("app_error_logs missing"));
+
+        PageResult<AppErrorLogVO> result = service.list(1, 20, null, null, null);
+
+        assertEquals(0, result.getTotal());
+        assertTrue(result.getList().isEmpty());
     }
 
     @Test

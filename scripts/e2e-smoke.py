@@ -6,6 +6,7 @@
     E2E_BASE_URL=http://localhost:18080/api python3 scripts/e2e-smoke.py
 
 会创建 E2E- 前缀的课程/作业/帖子/视频等测试数据；需要后端已启动并配置好 AI Key。
+验证「错误采集」时后端需以 --app.diagnostics.enabled=true 启动（默认关闭）。
 """
 import json
 import os
@@ -243,6 +244,22 @@ err_rows = ((err_page or {}).get("data") or {}).get("list") or []
 if err_rows:
     call("错误日志详情（含堆栈）", "GET", f"/admin/errors/{err_rows[0]['id']}", admin)
 call_status("教师访问管理接口（期望 403）", "GET", "/admin/overview", teacher, 403)
+
+before_page = call("错误日志分页（诊断前）", "GET", "/admin/errors?pageNum=1&pageSize=1", admin)
+before_total = ((before_page or {}).get("data") or {}).get("total") or 0
+call_status("诊断接口触发 500（期望 500）", "POST", "/admin/diagnostics/throw", admin, 500)
+time.sleep(2)
+after_page = call("错误日志分页（诊断后）", "GET", "/admin/errors?pageNum=1&pageSize=1", admin)
+after_total = ((after_page or {}).get("data") or {}).get("total") or 0
+RESULTS.append({"name": "诊断异常已落库", "status": 200, "code": 200,
+                "ok": after_total > before_total, "msg": f"{before_total} -> {after_total}"})
+diag_rows = ((after_page or {}).get("data") or {}).get("list") or []
+if diag_rows:
+    detail = call("诊断错误详情", "GET", f"/admin/errors/{diag_rows[0]['id']}", admin)
+    stack = ((detail or {}).get("data") or {}).get("stackTrace") or ""
+    RESULTS.append({"name": "堆栈不含敏感信息", "status": 200, "code": 200,
+                    "ok": "IllegalStateException" in stack and "password" not in stack.lower(),
+                    "msg": "stack checked"})
 
 # ---------------- 健康检查 ----------------
 call("Actuator 健康", "GET", "/actuator/health", None)

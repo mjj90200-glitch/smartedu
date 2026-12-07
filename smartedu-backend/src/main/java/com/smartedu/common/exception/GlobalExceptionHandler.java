@@ -3,6 +3,8 @@ package com.smartedu.common.exception;
 import com.smartedu.common.result.Result;
 import com.smartedu.security.JwtAuthenticationToken;
 import com.smartedu.service.ErrorLogRecorder;
+
+import java.time.LocalDateTime;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -103,12 +105,19 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Result<?>> handleException(Exception e, HttpServletRequest request) {
         log.error("系统异常：", e);
-        errorLogRecorder.record(
-                request.getMethod(),
-                request.getRequestURI(),
-                HttpStatus.INTERNAL_SERVER_ERROR.value(),
-                e,
-                currentUserId());
+        try {
+            errorLogRecorder.record(
+                    LocalDateTime.now(),
+                    request.getMethod(),
+                    request.getRequestURI(),
+                    HttpStatus.INTERNAL_SERVER_ERROR.value(),
+                    e.getClass().getName(),
+                    e.getMessage(),
+                    ErrorLogRecorder.stackTraceOf(e),
+                    currentUserId());
+        } catch (Exception recordError) {
+            log.warn("系统错误日志入队失败：{}", recordError.getMessage());
+        }
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(Result.error("系统繁忙，请稍后重试"));
     }

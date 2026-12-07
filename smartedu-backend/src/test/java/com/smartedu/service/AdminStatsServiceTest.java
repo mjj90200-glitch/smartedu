@@ -23,12 +23,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataAccessResourceFailureException;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.when;
@@ -57,26 +58,10 @@ class AdminStatsServiceTest {
     @Test
     void aggregatesOverviewWithFixedSemantics() {
         LocalDateTime now = LocalDateTime.now();
-        List<User> users = new ArrayList<>();
-        for (int i = 0; i < 6; i++) {
-            users.add(user("STUDENT", i < 5 ? 1 : 0, i < 2 ? now : now.minusDays(10)));
-        }
-        for (int i = 0; i < 3; i++) {
-            users.add(user("TEACHER", i < 2 ? 1 : 0, now.minusDays(20)));
-        }
-        users.add(user("ADMIN", 1, now.minusDays(30)));
-        when(userMapper.selectList(any(Wrapper.class))).thenReturn(users);
+        stubCommonStats();
 
-        when(homeworkMapper.selectCount(isNull())).thenReturn(5L);
-        when(homeworkMapper.selectCount(any(Wrapper.class))).thenReturn(3L);
-
-        when(submissionMapper.selectCount(any(Wrapper.class))).thenReturn(1L);
-        when(submissionMapper.selectList(any(Wrapper.class))).thenReturn(List.of(
-                submission(now), submission(now.minusDays(1)), submission(now.minusDays(6))));
-
-        when(videoMapper.selectCount(any(Wrapper.class))).thenReturn(2L, 7L);
-        when(newsMapper.selectCount(isNull())).thenReturn(100L);
-        when(newsMapper.selectCount(any(Wrapper.class))).thenReturn(5L);
+        when(userMapper.selectList(any(Wrapper.class))).thenReturn(List.of(
+                user(now), user(now), user(now.minusDays(1))));
 
         AppErrorLog error = new AppErrorLog();
         error.setId(9L);
@@ -113,10 +98,38 @@ class AdminStatsServiceTest {
         assertEquals(9L, vo.getRecentErrors().get(0).getId());
     }
 
-    private static User user(String role, int status, LocalDateTime createdAt) {
+    @Test
+    void overviewSurvivesMissingErrorTable() {
+        stubCommonStats();
+        when(userMapper.selectList(any(Wrapper.class))).thenReturn(List.of());
+        when(errorLogMapper.selectList(any(Wrapper.class)))
+                .thenThrow(new DataAccessResourceFailureException("app_error_logs missing"));
+
+        AdminOverviewVO vo = service.getOverview();
+
+        assertEquals(10, vo.getUserStats().getTotal());
+        assertTrue(vo.getRecentErrors().isEmpty());
+    }
+
+    private void stubCommonStats() {
+        when(userMapper.selectCount(isNull())).thenReturn(10L);
+        // enabled, disabled, student, teacher, admin, newToday
+        when(userMapper.selectCount(any(Wrapper.class))).thenReturn(8L, 2L, 6L, 3L, 1L, 2L);
+
+        when(homeworkMapper.selectCount(isNull())).thenReturn(5L);
+        when(homeworkMapper.selectCount(any(Wrapper.class))).thenReturn(3L);
+
+        when(submissionMapper.selectCount(any(Wrapper.class))).thenReturn(1L);
+        when(submissionMapper.selectList(any(Wrapper.class))).thenReturn(List.of(
+                submission(LocalDateTime.now()), submission(LocalDateTime.now().minusDays(1))));
+
+        when(videoMapper.selectCount(any(Wrapper.class))).thenReturn(2L, 7L);
+        when(newsMapper.selectCount(isNull())).thenReturn(100L);
+        when(newsMapper.selectCount(any(Wrapper.class))).thenReturn(5L);
+    }
+
+    private static User user(LocalDateTime createdAt) {
         User u = new User();
-        u.setRole(role);
-        u.setStatus(status);
         u.setCreatedAt(createdAt);
         return u;
     }

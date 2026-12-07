@@ -7,12 +7,16 @@ import com.smartedu.common.result.PageResult;
 import com.smartedu.entity.AppErrorLog;
 import com.smartedu.mapper.AppErrorLogMapper;
 import com.smartedu.vo.AppErrorLogVO;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * 管理员错误日志查询：列表不带堆栈，详情才返回。
@@ -20,7 +24,11 @@ import java.util.List;
 @Service
 public class AdminErrorService {
 
+    private static final Logger log = LoggerFactory.getLogger(AdminErrorService.class);
+
     private static final int MAX_PAGE_SIZE = 100;
+
+    private final AtomicBoolean errorTableWarned = new AtomicBoolean(false);
 
     private final AppErrorLogMapper errorLogMapper;
 
@@ -44,12 +52,19 @@ public class AdminErrorService {
         }
         wrapper.orderByDesc(AppErrorLog::getOccurredAt);
 
-        Page<AppErrorLog> result = errorLogMapper.selectPage(new Page<>(safePageNum, safePageSize), wrapper);
-        List<AppErrorLogVO> list = new ArrayList<>();
-        for (AppErrorLog error : result.getRecords()) {
-            list.add(AdminStatsService.toErrorVo(error));
+        try {
+            Page<AppErrorLog> result = errorLogMapper.selectPage(new Page<>(safePageNum, safePageSize), wrapper);
+            List<AppErrorLogVO> list = new ArrayList<>();
+            for (AppErrorLog error : result.getRecords()) {
+                list.add(AdminStatsService.toErrorVo(error));
+            }
+            return PageResult.of(list, result.getTotal(), result.getCurrent(), result.getSize());
+        } catch (DataAccessException e) {
+            if (errorTableWarned.compareAndSet(false, true)) {
+                log.warn("app_error_logs 不可用，请在数据库中执行 database/schema.sql 补建表：{}", e.getMessage());
+            }
+            return PageResult.of(new ArrayList<>(), 0, safePageNum, safePageSize);
         }
-        return PageResult.of(list, result.getTotal(), result.getCurrent(), result.getSize());
     }
 
     public AppErrorLogVO detail(Long id) {

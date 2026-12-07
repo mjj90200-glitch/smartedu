@@ -34,7 +34,8 @@
             <template #header>
               <div class="card-title">最近错误</div>
             </template>
-            <el-table :data="overview?.recentErrors || []" size="small" empty-text="暂无错误">
+            <el-alert v-if="overviewError" :title="overviewError" type="error" show-icon :closable="false" class="load-alert" />
+            <el-table :data="overview?.recentErrors || []" size="small" :empty-text="overviewError ? '加载失败' : '暂无错误'">
               <el-table-column prop="occurredAt" label="时间" width="170">
                 <template #default="{ row }">{{ formatTime(row.occurredAt) }}</template>
               </el-table-column>
@@ -68,11 +69,13 @@
           <el-button @click="resetErrors">重置</el-button>
         </div>
 
+        <el-alert v-if="errorsError" :title="errorsError" type="error" show-icon :closable="false" class="load-alert" />
+
         <el-table
           :data="errors"
           v-loading="errorLoading"
           size="small"
-          empty-text="暂无错误日志"
+          :empty-text="errorsError ? '加载失败' : '暂无错误日志'"
           @expand-change="handleExpandChange"
         >
           <el-table-column type="expand">
@@ -118,10 +121,12 @@ import { adminApi, type AdminErrorItem, type AdminOverview } from '@/api/admin'
 const activeTab = ref<'overview' | 'errors'>('overview')
 const loading = ref(false)
 const overview = ref<AdminOverview | null>(null)
+const overviewError = ref('')
 const trendRef = ref<HTMLDivElement>()
 let chart: echarts.ECharts | null = null
 
 const errorLoading = ref(false)
+const errorsError = ref('')
 const errors = ref<AdminErrorItem[]>([])
 const total = ref(0)
 const pageNum = ref(1)
@@ -154,11 +159,12 @@ const loadOverview = async () => {
     const res = await adminApi.getOverview()
     if (res.code === 200) {
       overview.value = res.data
+      overviewError.value = ''
       await nextTick()
       renderChart()
     }
   } catch {
-    // 拦截器已提示
+    overviewError.value = '概览加载失败，请稍后重试'
   } finally {
     loading.value = false
   }
@@ -186,6 +192,7 @@ const renderChart = () => {
 
 const loadErrors = async () => {
   errorLoading.value = true
+  Object.keys(stacks).forEach(key => delete stacks[Number(key)])
   try {
     const res = await adminApi.getErrors({
       pageNum: pageNum.value,
@@ -197,9 +204,10 @@ const loadErrors = async () => {
     if (res.code === 200) {
       errors.value = res.data.list
       total.value = res.data.total
+      errorsError.value = ''
     }
   } catch {
-    // 拦截器已提示
+    errorsError.value = '错误日志加载失败，可能是 app_error_logs 表尚未创建'
   } finally {
     errorLoading.value = false
   }
@@ -235,6 +243,9 @@ const handleExpandChange = async (row: AdminErrorItem, expanded: AdminErrorItem[
 const handleTabChange = (name: string | number) => {
   if (name === 'errors' && errors.value.length === 0) {
     loadErrors()
+  }
+  if (name === 'overview') {
+    nextTick(() => chart?.resize())
   }
 }
 
@@ -326,6 +337,10 @@ onBeforeUnmount(() => {
 .trend-chart {
   width: 100%;
   height: 300px;
+}
+
+.load-alert {
+  margin-bottom: 12px;
 }
 
 .filter-bar {

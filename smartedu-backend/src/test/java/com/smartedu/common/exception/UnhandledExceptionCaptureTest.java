@@ -5,11 +5,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.web.servlet.MockMvc;
+
+import java.time.LocalDateTime;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -42,8 +45,8 @@ class UnhandledExceptionCaptureTest {
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.code").value(500));
 
-        verify(recorder).record(eq("GET"), contains("/test/boom"), eq(500),
-                any(IllegalStateException.class), isNull());
+        verify(recorder).record(any(LocalDateTime.class), eq("GET"), contains("/test/boom"), eq(500),
+                eq(IllegalStateException.class.getName()), anyString(), anyString(), isNull());
     }
 
     @Test
@@ -52,7 +55,7 @@ class UnhandledExceptionCaptureTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(400));
 
-        verify(recorder, never()).record(any(), any(), any(), any(), any());
+        verify(recorder, never()).record(any(), any(), any(), any(), any(), any(), any(), any());
     }
 
     @Test

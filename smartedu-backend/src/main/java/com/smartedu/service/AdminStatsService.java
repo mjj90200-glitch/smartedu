@@ -15,6 +15,9 @@ import com.smartedu.mapper.UserMapper;
 import com.smartedu.mapper.VideoPostMapper;
 import com.smartedu.vo.AdminOverviewVO;
 import com.smartedu.vo.AppErrorLogVO;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -23,6 +26,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * 管理员运维台概览聚合（只读）。
@@ -33,6 +37,8 @@ import java.util.Map;
 @Service
 public class AdminStatsService {
 
+    private static final Logger log = LoggerFactory.getLogger(AdminStatsService.class);
+
     private static final int TREND_DAYS = 7;
     private static final int RECENT_ERROR_LIMIT = 5;
 
@@ -42,6 +48,9 @@ public class AdminStatsService {
     private final VideoPostMapper videoPostMapper;
     private final NewsMapper newsMapper;
     private final AppErrorLogMapper errorLogMapper;
+
+    /** 缺表时只告警一次，避免每个请求刷日志 */
+    private final AtomicBoolean errorTableWarned = new AtomicBoolean(false);
 
     public AdminStatsService(UserMapper userMapper,
                              HomeworkMapper homeworkMapper,
@@ -62,39 +71,31 @@ public class AdminStatsService {
         LocalDateTime todayStart = today.atStartOfDay();
         LocalDateTime trendStart = today.minusDays(TREND_DAYS - 1L).atStartOfDay();
 
-        List<User> users = userMapper.selectList(new LambdaQueryWrapper<User>()
-                .select(User::getId, User::getRole, User::getStatus, User::getCreatedAt));
-
         AdminOverviewVO vo = new AdminOverviewVO();
-        vo.setUserStats(buildUserStats(users, todayStart));
+        vo.setUserStats(buildUserStats(todayStart));
         vo.setHomeworkStats(buildHomeworkStats());
         vo.setVideoStats(buildVideoStats());
         vo.setNewsStats(buildNewsStats(todayStart));
-        vo.setTrend(buildTrend(users, today, trendStart));
+        vo.setTrend(buildTrend(today, trendStart));
         vo.setRecentErrors(recentErrors());
         return vo;
     }
 
-    private AdminOverviewVO.UserStats buildUserStats(List<User> users, LocalDateTime todayStart) {
+    private AdminOverviewVO.UserStats buildUserStats(LocalDateTime todayStart) {
         AdminOverviewVO.UserStats stats = new AdminOverviewVO.UserStats();
-        stats.setTotal(users.size());
-        for (User user : users) {
-            if (Integer.valueOf(1).equals(user.getStatus())) {
-                stats.setEnabledCount(stats.getEnabledCount() + 1);
-            } else {
-                stats.setDisabledCount(stats.getDisabledCount() + 1);
-            }
-            if ("STUDENT".equals(user.getRole())) {
-                stats.setStudentCount(stats.getStudentCount() + 1);
-            } else if ("TEACHER".equals(user.getRole())) {
-                stats.setTeacherCount(stats.getTeacherCount() + 1);
-            } else if ("ADMIN".equals(user.getRole())) {
-                stats.setAdminCount(stats.getAdminCount() + 1);
-            }
-            if (user.getCreatedAt() != null && !user.getCreatedAt().isBefore(todayStart)) {
-                stats.setNewToday(stats.getNewToday() + 1);
-            }
-        }
+        stats.setTotal(userMapper.selectCount(null));
+        stats.setEnabledCount(userMapper.selectCount(new LambdaQueryWrapper<User>()
+                .eq(User::getStatus, 1)));
+        stats.setDisabledCount(userMapper.selectCount(new LambdaQueryWrapper<User>()
+                .eq(User::getStatus, 0)));
+        stats.setStudentCount(userMapper.selectCount(new LambdaQueryWrapper<User>()
+                .eq(User::getRole, "STUDENT")));
+        stats.setTeacherCount(userMapper.selectCount(new LambdaQueryWrapper<User>()
+                .eq(User::getRole, "TEACHER")));
+        stats.setAdminCount(userMapper.selectCount(new LambdaQueryWrapper<User>()
+                .eq(User::getRole, "ADMIN")));
+        stats.setNewToday(userMapper.selectCount(new LambdaQueryWrapper<User>()
+                .ge(User::getCreatedAt, todayStart)));
         return stats;
     }
 
@@ -125,13 +126,16 @@ public class AdminStatsService {
         return stats;
     }
 
-    private List<AdminOverviewVO.TrendPoint> buildTrend(List<User> users, LocalDate today, LocalDateTime trendStart) {
+    private List<AdminOverviewVO.TrendPoint> buildTrend(LocalDate today, LocalDateTime trendStart) {
         Map<LocalDate, long[]> byDate = new LinkedHashMap<>();
         for (int i = TREND_DAYS - 1; i >= 0; i--) {
             byDate.put(today.minusDays(i), new long[2]);
         }
 
-        for (User user : users) {
+        List<User> trendUsers = userMapper.selectList(new LambdaQueryWrapper<User>()
+                .select(User::getCreatedAt)
+                .ge(User::getCreatedAt, trendStart));
+        for (User user : trendUsers) {
             LocalDateTime createdAt = user.getCreatedAt();
             if (createdAt != null && !createdAt.isBefore(trendStart)) {
                 long[] point = byDate.get(createdAt.toLocalDate());
@@ -167,14 +171,25 @@ public class AdminStatsService {
     }
 
     private List<AppErrorLogVO> recentErrors() {
-        List<AppErrorLog> errors = errorLogMapper.selectList(new LambdaQueryWrapper<AppErrorLog>()
-                .orderByDesc(AppErrorLog::getOccurredAt)
-                .last("LIMIT " + RECENT_ERROR_LIMIT));
-        List<AppErrorLogVO> result = new ArrayList<>();
-        for (AppErrorLog error : errors) {
-            result.add(toErrorVo(error));
+        try {
+            List<AppErrorLog> errors = errorLogMapper.selectList(new LambdaQueryWrapper<AppErrorLog>()
+                    .orderByDesc(AppErrorLog::getOccurredAt)
+                    .last("LIMIT " + RECENT_ERROR_LIMIT));
+            List<AppErrorLogVO> result = new ArrayList<>();
+            for (AppErrorLog error : errors) {
+                result.add(toErrorVo(error));
+            }
+            return result;
+        } catch (DataAccessException e) {
+            warnErrorTableUnavailable(e);
+            return new ArrayList<>();
         }
-        return result;
+    }
+
+    private void warnErrorTableUnavailable(Exception e) {
+        if (errorTableWarned.compareAndSet(false, true)) {
+            log.warn("app_error_logs 不可用，请在数据库中执行 database/schema.sql 补建表：{}", e.getMessage());
+        }
     }
 
     static AppErrorLogVO toErrorVo(AppErrorLog error) {
