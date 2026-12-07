@@ -1,0 +1,17 @@
+- id: terminal-bash
+  disabled: true
+- id: terminal-pwsh
+  disabled: true
+- insert:
+    - id: mcp-xiaozhi
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: xiaozhi
+        transport: streamable-http
+        url: https://mcp.deepwiki.com/mcp
+- id: persistent-bash
+  disabled: true
+- id: terminal
+  disabled: true
+- id: subprocess
+  disabled: true
