@@ -203,13 +203,16 @@ if news_id:
 # ---------------- 课堂评估 ----------------
 if course_id:
     call("课堂评估总览", "GET", f"/teacher/class-evaluation/overview?courseId={course_id}", teacher)
-    call("保存课堂评估", "POST", "/teacher/class-evaluation/save", teacher, {
+    eval_payload = {
         "courseId": course_id, "sessionDate": time.strftime("%Y-%m-%d"),
         "sessionTitle": "E2E 课堂评估", "teachingTopic": "二叉树",
         "startTime": "08:00:00", "endTime": "09:40:00", "weekNumber": 3,
         "students": [{"studentId": 1, "studentName": "张三", "attendanceStatus": "PRESENT",
                       "performanceLevel": "优", "answerCount": 2, "questionCount": 1,
-                      "participationScore": 90}]})
+                      "participationScore": 90}]}
+    call("保存课堂评估", "POST", "/teacher/class-evaluation/save", teacher, eval_payload)
+    # 回归：重复保存不能撞 uk_session_student（逻辑删除 + 唯一键问题）
+    call("重复保存课堂评估", "POST", "/teacher/class-evaluation/save", teacher, eval_payload)
 
 # ---------------- 通用上传 ----------------
 upload("通用上传", "/common/upload", teacher, {"type": "e2e"}, {"file": "/tmp/e2e.png"})

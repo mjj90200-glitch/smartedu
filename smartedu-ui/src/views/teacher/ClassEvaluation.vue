@@ -126,10 +126,11 @@
             </el-col>
             <el-col :span="4">
               <el-form-item label="开始时间">
-                <el-time-picker
+                <el-time-select
                   v-model="sessionForm.startTime"
-                  value-format="HH:mm:ss"
-                  format="HH:mm"
+                  start="00:00"
+                  end="23:59"
+                  step="00:05"
                   placeholder="开始"
                   style="width: 100%"
                 />
@@ -137,10 +138,11 @@
             </el-col>
             <el-col :span="4">
               <el-form-item label="结束时间">
-                <el-time-picker
+                <el-time-select
                   v-model="sessionForm.endTime"
-                  value-format="HH:mm:ss"
-                  format="HH:mm"
+                  start="00:00"
+                  end="23:59"
+                  step="00:05"
                   placeholder="结束"
                   style="width: 100%"
                 />
@@ -308,8 +310,9 @@ const overview = reactive({
 const sessionForm = reactive({
   sessionTitle: '',
   teachingTopic: '',
-  startTime: '',
-  endTime: '',
+  // el-time-picker 收到空字符串会解析成 Invalid Date 并抛错，这里用 null 表示未填写
+  startTime: '08:00',
+  endTime: '09:40',
   analysisSummary: ''
 })
 
@@ -357,8 +360,8 @@ const applyOverview = (data: any) => {
   overview.session.sourceFileName = data.session?.sourceFileName || ''
   sessionForm.sessionTitle = data.session?.sessionTitle || `${overview.course.courseName || ''} 课堂评估`
   sessionForm.teachingTopic = data.session?.teachingTopic || ''
-  sessionForm.startTime = data.session?.startTime || ''
-  sessionForm.endTime = data.session?.endTime || ''
+  sessionForm.startTime = (data.session?.startTime || '08:00:00').slice(0, 5)
+  sessionForm.endTime = (data.session?.endTime || '09:40:00').slice(0, 5)
   sessionForm.analysisSummary = data.session?.analysisSummary || ''
   studentRows.value = Array.isArray(data.students) ? data.students.map((item: any) => ({ ...item })) : []
   availableWeeks.value = Array.isArray(data.availableWeeks) ? data.availableWeeks : []
@@ -495,8 +498,8 @@ const saveSession = async () => {
       sessionDate: baseDate,
       sessionTitle: sessionForm.sessionTitle,
       teachingTopic: sessionForm.teachingTopic,
-      startTime: sessionForm.startTime || null,
-      endTime: sessionForm.endTime || null,
+      startTime: sessionForm.startTime ? sessionForm.startTime + ':00' : null,
+      endTime: sessionForm.endTime ? sessionForm.endTime + ':00' : null,
       analysisSummary: sessionForm.analysisSummary,
       students: studentRows.value.map(item => ({
         studentId: item.studentId,
