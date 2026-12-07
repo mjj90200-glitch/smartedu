@@ -3,6 +3,7 @@ package com.smartedu.common.exception;
 import com.smartedu.service.ErrorLogRecorder;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -54,12 +55,24 @@ class UnhandledExceptionCaptureTest {
         verify(recorder, never()).record(any(), any(), any(), any(), any());
     }
 
+    @Test
+    void accessDeniedReturns403() throws Exception {
+        mockMvc.perform(get("/test/forbidden"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(403));
+    }
+
     @RestController
     static class BoomController {
 
         @GetMapping("/test/boom")
         public void boom() {
             throw new IllegalStateException("boom");
+        }
+
+        @GetMapping("/test/forbidden")
+        public void forbidden() {
+            throw new AccessDeniedException("no");
         }
 
         @GetMapping("/test/business")

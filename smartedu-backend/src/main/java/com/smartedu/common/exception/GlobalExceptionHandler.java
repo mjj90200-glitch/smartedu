@@ -79,12 +79,12 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * 访问 Denied 处理
+     * 访问 Denied 处理：返回真正的 HTTP 403
      */
     @ExceptionHandler(AccessDeniedException.class)
-    public Result<?> handleAccessDeniedException(AccessDeniedException e) {
-        log.error("访问被拒绝：{}", e.getMessage());
-        return Result.forbidden("权限不足");
+    public ResponseEntity<Result<?>> handleAccessDeniedException(AccessDeniedException e) {
+        log.warn("访问被拒绝：{}", e.getMessage());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Result.forbidden("权限不足"));
     }
 
     /**
