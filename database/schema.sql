@@ -247,6 +247,11 @@ CREATE TABLE IF NOT EXISTS `news` (
   `confidence` decimal(3,2) DEFAULT NULL COMMENT 'AI 置信度',
   `content_blocks` mediumtext COMMENT '结构化内容 JSON',
   `agent_run_id` bigint DEFAULT NULL COMMENT '关联小智会话',
+  `content_html` mediumtext COMMENT '清洗后的新闻 HTML',
+  `template` varchar(20) DEFAULT NULL COMMENT 'feature/brief/visual',
+  `is_recommended` tinyint DEFAULT '0' COMMENT '是否推荐',
+  `recommend_order` int DEFAULT '0' COMMENT '推荐排序',
+  `fail_reason` varchar(500) DEFAULT NULL COMMENT '失败原因',
   PRIMARY KEY (`id`),
   KEY `idx_create_time` (`create_time`),
   KEY `idx_type_time` (`news_type`,`is_top`,`publish_time`),
@@ -480,3 +485,14 @@ CREATE TABLE IF NOT EXISTS `xiaozhi_events` (
   UNIQUE KEY `uk_xiaozhi_event_seq` (`session_id`, `seq`),
   KEY `idx_xiaozhi_events_session` (`session_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='小智会话事件';
+
+CREATE TABLE IF NOT EXISTS `news_agent_preferences` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `admin_id` bigint DEFAULT NULL,
+  `topic` varchar(100) NOT NULL,
+  `weight` decimal(3,2) DEFAULT '0.50',
+  `note` varchar(500) DEFAULT NULL,
+  `updated_at` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_news_pref_admin` (`admin_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='小智新闻偏好';

@@ -69,6 +69,17 @@ public class NewsController {
      *
      * @param limit 返回数量限制，默认 10 条
      */
+    @GetMapping("/recommended")
+    @Operation(summary = "推荐新闻", description = "首页新闻推荐位，最多 6 条")
+    public Result<List<News>> getRecommended() {
+        return Result.success(newsService.lambdaQuery()
+                .eq(News::getStatus, 1)
+                .eq(News::getIsRecommended, 1)
+                .orderByAsc(News::getRecommendOrder)
+                .last("LIMIT 6")
+                .list());
+    }
+
     @GetMapping("/list")
     @Operation(summary = "获取列表新闻", description = "获取新闻列表，支持数量限制")
     public Result<List<News>> getList(
@@ -113,6 +124,7 @@ public class NewsController {
     @Operation(summary = "手动触发新闻更新", description = "立即从外部 API 抓取最新新闻（仅管理员）")
     @PreAuthorize("hasRole('ADMIN')")  // 仅管理员可调用
     public Result<NewsUpdateResultVO> manualUpdate() {
+        if (true) return Result.error("旧抓取接口已停用，请使用新闻工作室");
         int savedCount = newsService.fetchAndSaveTechNews();
 
         NewsUpdateResultVO vo = new NewsUpdateResultVO();
@@ -238,6 +250,7 @@ public class NewsController {
     @Operation(summary = "管理后台 - 保存新闻", description = "新增或更新新闻（仅管理员）")
     @PreAuthorize("hasRole('ADMIN')")
     public Result<NewsSaveResultVO> saveNews(@RequestBody News news) {
+        if (true) return Result.error("旧保存接口已停用，请使用新闻工作室");
         boolean success;
 
         // 如果 imageUrl 为空或空白，设置默认图片
@@ -302,6 +315,7 @@ public class NewsController {
     @Operation(summary = "管理后台 - 保存轮播图排序", description = "保存轮播图的显示顺序（仅管理员）")
     @PreAuthorize("hasRole('ADMIN')")
     public Result<Void> saveCarouselOrder(@RequestBody Map<String, List<Integer>> params) {
+        if (true) return Result.error("旧轮播排序接口已停用");
         List<Integer> newsIds = params.get("newsIds");
         if (newsIds == null || newsIds.isEmpty()) {
             return Result.error("新闻 ID 列表不能为空");
@@ -354,6 +368,7 @@ public class NewsController {
     @Operation(summary = "管理后台 - 批量更新新闻类型", description = "批量修改新闻类型（仅管理员）")
     @PreAuthorize("hasRole('ADMIN')")
     public Result<Void> batchUpdateNewsType(@RequestBody Map<String, Object> params) {
+        if (true) return Result.error("旧批量改类型接口已停用");
         List<Long> ids = (List<Long>) params.get("ids");
         Object newsTypeValue = params.get("newsType");
         Integer newsType = newsTypeValue instanceof Number ? ((Number) newsTypeValue).intValue() : null;

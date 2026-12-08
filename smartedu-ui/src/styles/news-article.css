@@ -1,0 +1,153 @@
+/* 小智新闻 HTML 模板：三套版式共用一套排版变量 */
+.news-article {
+  --ink: #1c1b19;
+  --muted: #6b675f;
+  --paper: #fbfaf7;
+  --rule: #ded9cf;
+  --accent: #a33a2b;
+  max-width: 72ch;
+  margin: 0 auto;
+  padding: 40px 24px 64px;
+  color: var(--ink);
+  background: var(--paper);
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 17px;
+  line-height: 1.85;
+  letter-spacing: 0.01em;
+}
+
+.news-article h2 {
+  margin: 2.4em 0 0.8em;
+  font-family: "Songti SC", "Noto Serif SC", Georgia, serif;
+  font-size: 1.55em;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.news-article p {
+  margin: 0 0 1.15em;
+}
+
+.news-article figure {
+  margin: 2em 0;
+}
+
+.news-article img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 2px;
+}
+
+.news-article figcaption {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.news-article blockquote {
+  margin: 2em 0;
+  padding: 4px 0 4px 22px;
+  border-left: 3px solid var(--accent);
+  font-family: "Songti SC", "Noto Serif SC", Georgia, serif;
+  font-size: 1.12em;
+  color: #3d3a34;
+}
+
+.news-article .lead {
+  font-size: 1.12em;
+  color: #332f29;
+}
+
+/* feature：大图开场，适合事件型新闻 */
+.news-article.feature .lead-figure {
+  margin: 0 -24px 2.4em;
+}
+
+.news-article.feature .lead-figure img {
+  border-radius: 0;
+  max-height: 520px;
+  object-fit: cover;
+}
+
+.news-article.feature > p:first-of-type::first-letter {
+  float: left;
+  margin: 0.08em 0.12em 0 0;
+  font-family: "Songti SC", "Noto Serif SC", Georgia, serif;
+  font-size: 3.1em;
+  line-height: 0.9;
+  color: var(--accent);
+}
+
+/* brief：窄栏快讯，信息密度高 */
+.news-article.brief {
+  max-width: 60ch;
+  font-size: 16px;
+}
+
+.news-article.brief h2 {
+  padding-top: 0.9em;
+  border-top: 1px solid var(--rule);
+  font-size: 1.3em;
+}
+
+.news-article.brief .data-list {
+  margin: 1.6em 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+
+.news-article.brief .data-list li {
+  display: flex;
+  gap: 18px;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+  font-variant-numeric: tabular-nums;
+}
+
+/* visual：图片网格，适合产品/影像与轮播推荐 */
+.news-article.visual .grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 2em 0;
+}
+
+.news-article.visual .grid figure {
+  margin: 0;
+}
+
+.news-article.visual .grid img {
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.news-article.visual h2 {
+  font-size: 1.35em;
+  letter-spacing: 0.04em;
+}
+
+.news-article.visual h2::after {
+  content: "";
+  display: block;
+  width: 42px;
+  height: 3px;
+  margin-top: 10px;
+  background: var(--accent);
+}
+
+@media (max-width: 640px) {
+  .news-article {
+    padding: 26px 18px 48px;
+    font-size: 16px;
+  }
+  .news-article.feature .lead-figure {
+    margin: 0 -18px 1.8em;
+  }
+  .news-article.visual .grid {
+    grid-template-columns: 1fr;
+  }
+}

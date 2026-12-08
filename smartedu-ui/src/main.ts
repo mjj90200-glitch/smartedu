@@ -11,6 +11,7 @@ import App from './App.vue'
 import router from './router'
 
 import './styles/index.scss'
+import './styles/news-article.css'
 
 const app = createApp(App)
 const pinia = createPinia()

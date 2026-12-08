@@ -1,0 +1,52 @@
+import { del, get, post, put } from '@/utils/request'
+
+export interface StudioNews {
+  id: number
+  title: string
+  summary: string
+  template: string
+  status: number
+  isRecommended: number
+  recommendOrder: number
+  imageUrl: string
+  sourceUrl: string
+  failReason?: string
+  publishTime?: string
+}
+
+export interface StudioStats {
+  published: number
+  pending: number
+  failed: number
+  recommended: number
+}
+
+export interface StudioPreview {
+  id: number
+  title: string
+  summary: string
+  template: string
+  html: string
+  coverUrl: string
+}
+
+export const newsStudioApi = {
+  list: (params: { pageNum: number; pageSize: number; status?: number; keyword?: string }) =>
+    get<{ list: StudioNews[]; total: number }>('/admin/news/list', params),
+  stats: () => get<StudioStats>('/admin/news/stats'),
+  preview: (id: number) => get<StudioPreview>(`/admin/news/${id}/preview`),
+  edit: (id: number, data: { title: string; summary: string; html?: string }) =>
+    put<void>(`/admin/news/${id}`, data),
+  recommend: (id: number, recommended: boolean, order?: number) =>
+    put<void>(`/admin/news/${id}/recommend`, { recommended, order }),
+  publish: (id: number) => post<void>(`/admin/news/${id}/publish`),
+  moveRecommend: (id: number, delta: number) =>
+    post<void>(`/admin/news/${id}/recommend/move`, { delta }),
+  archive: (id: number) => post<void>(`/admin/news/${id}/archive`),
+  remove: (id: number) => del<void>(`/admin/news/${id}`),
+  fetch: (topic?: string) => post<{ sessionId: number }>('/admin/news/ai/fetch', { topic }),
+  chat: (text: string) => post<{ sessionId: number }>('/admin/news/ai/chat', { text }),
+  events: (sessionId: number, after = 0) =>
+    get<Array<{ seq: number; type: string; payloadJson: string }>>(
+      `/admin/xiaozhi/sessions/${sessionId}/events`, { after })
+}
