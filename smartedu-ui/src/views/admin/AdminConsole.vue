@@ -185,6 +185,40 @@
           />
         </div>
       </el-tab-pane>
+      <el-tab-pane label="小智" name="xiaozhi">
+        <div class="filter-bar">
+          <el-button type="primary" @click="createXiaozhi">新建会话</el-button>
+          <el-button @click="loadXiaozhiSessions">刷新</el-button>
+        </div>
+        <el-row :gutter="12">
+          <el-col :span="7">
+            <el-table :data="xiaozhiSessions" size="small" highlight-current-row
+                      :empty-text="'暂无会话'" @row-click="selectXiaozhi">
+              <el-table-column prop="id" label="ID" width="60" />
+              <el-table-column prop="title" label="标题" show-overflow-tooltip />
+              <el-table-column prop="status" label="状态" width="90" />
+            </el-table>
+          </el-col>
+          <el-col :span="17">
+            <div v-if="activeXiaozhi" class="xiaozhi-detail">
+              <div class="filter-bar">
+                <el-tag>{{ activeXiaozhi.status }}</el-tag>
+                <el-button size="small" @click="loadXiaozhiEvents">刷新事件</el-button>
+                <el-button size="small" type="danger" @click="cancelXiaozhi">取消</el-button>
+              </div>
+              <div class="event-log">
+                <pre v-for="item in xiaozhiEvents" :key="item.seq">#{{ item.seq }} {{ item.type }} {{ item.payloadJson }}</pre>
+                <el-empty v-if="!xiaozhiEvents.length" description="暂无事件" :image-size="60" />
+              </div>
+              <div class="filter-bar">
+                <el-input v-model="xiaozhiMessage" placeholder="给小智发指令，例如：抓这条新闻生成草稿 https://..." @keyup.enter="sendXiaozhi" />
+                <el-button type="primary" :loading="xiaozhiSending" @click="sendXiaozhi">发送</el-button>
+              </div>
+            </div>
+            <el-empty v-else description="选择或新建一个会话" />
+          </el-col>
+        </el-row>
+      </el-tab-pane>
     </el-tabs>
 
     <el-dialog v-model="createDialogVisible" title="新建账号" width="520px">
@@ -215,7 +249,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import * as echarts from 'echarts'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { adminApi, type AdminErrorItem, type AdminOverview, type AdminUser, type CreateUserPayload } from '@/api/admin'
+import { adminApi, type AdminErrorItem, type AdminOverview, type AdminUser, type CreateUserPayload, type XiaozhiSession, type XiaozhiEvent } from '@/api/admin'
 
 const activeTab = ref<'overview' | 'errors'>('overview')
 const loading = ref(false)
@@ -389,6 +423,66 @@ const resetUserPassword = async (row: AdminUser) => {
   }
 }
 
+
+const xiaozhiSessions = ref<XiaozhiSession[]>([])
+const activeXiaozhi = ref<XiaozhiSession | null>(null)
+const xiaozhiEvents = ref<XiaozhiEvent[]>([])
+const xiaozhiMessage = ref('')
+const xiaozhiSending = ref(false)
+
+const loadXiaozhiSessions = async () => {
+  try {
+    const res = await adminApi.getXiaozhiSessions()
+    if (res.code === 200) xiaozhiSessions.value = res.data
+  } catch { /* 拦截器已提示 */ }
+}
+
+const createXiaozhi = async () => {
+  try {
+    const res = await adminApi.createXiaozhiSession('新闻任务')
+    if (res.code === 200) {
+      await loadXiaozhiSessions()
+      const created = xiaozhiSessions.value.find(item => item.id === res.data.sessionId)
+      if (created) selectXiaozhi(created)
+    }
+  } catch { /* 拦截器已提示 */ }
+}
+
+const selectXiaozhi = (row: XiaozhiSession) => {
+  activeXiaozhi.value = row
+  xiaozhiEvents.value = []
+  loadXiaozhiEvents()
+}
+
+const loadXiaozhiEvents = async () => {
+  if (!activeXiaozhi.value) return
+  try {
+    const res = await adminApi.getXiaozhiEvents(activeXiaozhi.value.id)
+    if (res.code === 200) xiaozhiEvents.value = res.data
+  } catch { /* 拦截器已提示 */ }
+}
+
+const sendXiaozhi = async () => {
+  if (!activeXiaozhi.value || !xiaozhiMessage.value.trim()) return
+  xiaozhiSending.value = true
+  try {
+    await adminApi.sendXiaozhiMessage(activeXiaozhi.value.id, xiaozhiMessage.value.trim())
+    xiaozhiMessage.value = ''
+    loadXiaozhiEvents()
+  } catch { /* 拦截器已提示 */ } finally {
+    xiaozhiSending.value = false
+  }
+}
+
+const cancelXiaozhi = async () => {
+  if (!activeXiaozhi.value) return
+  try {
+    await adminApi.cancelXiaozhiSession(activeXiaozhi.value.id)
+    loadXiaozhiSessions()
+    loadXiaozhiEvents()
+  } catch { /* 拦截器已提示 */ }
+}
+
 const formatTime = (value?: string) => (value ? value.replace('T', ' ').slice(0, 19) : '-')
 
 const loadOverview = async () => {
@@ -488,6 +582,9 @@ const handleTabChange = (name: string | number) => {
   if (name === 'users' && users.value.length === 0) {
     loadUsers()
   }
+  if (name === 'xiaozhi' && xiaozhiSessions.value.length === 0) {
+    loadXiaozhiSessions()
+  }
 }
 
 const refresh = () => {
@@ -580,6 +677,22 @@ onBeforeUnmount(() => {
 .trend-chart {
   width: 100%;
   height: 300px;
+}
+
+.event-log {
+  max-height: 420px;
+  overflow: auto;
+  background: #f6f8fa;
+  border-radius: 4px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+}
+
+.event-log pre {
+  margin: 0 0 6px;
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-all;
 }
 
 .load-alert {

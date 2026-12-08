@@ -86,7 +86,7 @@ public class NewsController {
     @Operation(summary = "获取新闻详情", description = "根据 ID 获取新闻详细信息")
     public Result<News> getById(@PathVariable Long id) {
         News news = newsService.getById(id);
-        if (news == null) {
+        if (news == null || (news.getStatus() != null && news.getStatus() != 1)) {
             return Result.error("新闻不存在");
         }
         return Result.success(news);

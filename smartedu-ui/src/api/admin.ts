@@ -91,6 +91,25 @@ export interface CreateUserPayload {
   title?: string
 }
 
+export interface XiaozhiSession {
+  id: number
+  title: string
+  mode: string
+  status: string
+  createdAt?: string
+  startedAt?: string
+  endedAt?: string
+  errorMessage?: string
+}
+
+export interface XiaozhiEvent {
+  id: number
+  seq: number
+  type: string
+  payloadJson: string
+  createdAt?: string
+}
+
 export interface ErrorQuery {
   pageNum: number
   pageSize: number
@@ -107,5 +126,10 @@ export const adminApi = {
   createUser: (data: CreateUserPayload) => post<number>('/admin/users', data),
   changeRole: (id: number, role: string) => put<void>(`/admin/users/${id}/role`, { role }),
   changeStatus: (id: number, status: number) => put<void>(`/admin/users/${id}/status`, { status }),
-  resetPassword: (id: number, newPassword: string) => put<void>(`/admin/users/${id}/password`, { newPassword })
+  resetPassword: (id: number, newPassword: string) => put<void>(`/admin/users/${id}/password`, { newPassword }),
+  createXiaozhiSession: (title?: string) => post<{ sessionId: number }>('/admin/xiaozhi/sessions', { title }),
+  getXiaozhiSessions: () => get<XiaozhiSession[]>('/admin/xiaozhi/sessions'),
+  getXiaozhiEvents: (id: number, after = 0) => get<XiaozhiEvent[]>(`/admin/xiaozhi/sessions/${id}/events`, { after }),
+  sendXiaozhiMessage: (id: number, text: string) => post<void>(`/admin/xiaozhi/sessions/${id}/messages`, { text }),
+  cancelXiaozhiSession: (id: number) => post<void>(`/admin/xiaozhi/sessions/${id}/cancel`)
 }

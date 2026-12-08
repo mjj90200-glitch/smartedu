@@ -143,3 +143,28 @@ E2E_BASE_URL=http://localhost:18080/api python3 scripts/e2e-smoke.py
 ## 开发团队
 
 SmartEdu Team
+
+## 小智（P0）
+
+小智是平台级系统智能体：Node sidecar 跑 DSH 运行时，通过 MCP 调用 Spring Boot 的业务工具。
+
+```bash
+# 1) 后端（MCP 在 /api/mcp，每会话 Token 鉴权）
+cd smartedu-backend
+mvn spring-boot:run -Dspring-boot.run.arguments="--xiaozhi.runtime-url=http://127.0.0.1:8090"
+
+# 2) sidecar
+cd xiaozhi-runtime
+PORT=8090 \
+MCP_URL=http://127.0.0.1:8080/api/mcp \
+DSH_HOME=/tmp/xiaozhi-dsh \
+DEEPSEEK_API_KEY=sk-... \
+node src/server.mjs
+```
+
+管理端「运维台 → 小智」可新建会话、发指令、查看事件；P0 只会生成新闻草稿，
+不会发布或删除。端到端脚本：
+
+```bash
+E2E_BASE_URL=http://127.0.0.1:8080/api python3 scripts/e2e-xiaozhi.py
+```

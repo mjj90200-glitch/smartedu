@@ -4,6 +4,7 @@ import com.smartedu.common.exception.BusinessException;
 import org.springframework.stereotype.Component;
 
 import java.net.InetAddress;
+import java.net.UnknownHostException;
 import java.net.URI;
 import java.util.Locale;
 import java.util.Set;
@@ -21,7 +22,13 @@ public class UrlGuard {
     private final Function<String, InetAddress[]> resolver;
 
     public UrlGuard() {
-        this(InetAddress::getAllByName);
+        this(host -> {
+            try {
+                return InetAddress.getAllByName(host);
+            } catch (UnknownHostException e) {
+                throw new BusinessException(400, "域名解析失败：" + host);
+            }
+        });
     }
 
     UrlGuard(Function<String, InetAddress[]> resolver) {

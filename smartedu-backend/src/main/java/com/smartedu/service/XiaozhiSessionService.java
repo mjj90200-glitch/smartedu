@@ -68,6 +68,40 @@ public class XiaozhiSessionService {
         return new CreateSessionResult(session.getId(), token);
     }
 
+    public XiaozhiSession getById(Long id) {
+        XiaozhiSession session = sessionMapper.selectById(id);
+        if (session == null) {
+            throw new com.smartedu.common.exception.BusinessException(404, "会话不存在");
+        }
+        return session;
+    }
+
+    public java.util.List<XiaozhiSession> listSessions() {
+        return sessionMapper.selectList(new LambdaQueryWrapper<XiaozhiSession>()
+                .orderByDesc(XiaozhiSession::getId).last("LIMIT 50"));
+    }
+
+    public void sendMessage(Long id, String text) {
+        XiaozhiSession session = getById(id);
+        if (session.getRuntimeSessionId() == null) {
+            throw new com.smartedu.common.exception.BusinessException(400, "会话尚未启动");
+        }
+        runtime.sendMessage(session.getRuntimeSessionId(), text);
+        session.setStatus("RUNNING");
+        session.setStartedAt(LocalDateTime.now());
+        sessionMapper.updateById(session);
+    }
+
+    public void cancel(Long id) {
+        XiaozhiSession session = getById(id);
+        if (session.getRuntimeSessionId() != null) {
+            runtime.cancel(session.getRuntimeSessionId());
+        }
+        session.setStatus("CANCELLED");
+        session.setEndedAt(LocalDateTime.now());
+        sessionMapper.updateById(session);
+    }
+
     public McpSessionContext resolve(String token) {
         if (token == null || token.isBlank()) {
             return null;

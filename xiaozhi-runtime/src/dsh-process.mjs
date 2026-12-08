@@ -23,22 +23,38 @@ export class DshProcess {
 
   async start() {
     const bin = process.env.DSH_BIN || 'dsh';
-    const args = ['--profile', process.env.DSH_PROFILE || 'sdk-minimal', '--patch', PATCH];
-    const command = bin.endsWith('.mjs') ? process.execPath : bin;
-    const spawnArgs = bin.endsWith('.mjs') ? [bin, ...args] : args;
+    const profileName = process.env.DSH_PROFILE_NAME || 'sdk-minimal';
+    const args = ['--profile', profileName, '--patch', PATCH];
+    const isScript = bin.endsWith('.mjs') || bin.endsWith('.js');
+    const command = isScript ? process.execPath : bin;
+    const spawnArgs = isScript ? [bin, ...args] : args;
     this.child = spawn(command, spawnArgs, {
       cwd: process.env.DSH_WORKSPACE || process.cwd(),
-      env: {
-        ...process.env,
-        DSH_HOME: process.env.DSH_HOME || path.join(process.cwd(), '.dsh-home'),
-        DSH_SYSTEM_PROMPT: this.instructions,
-        MCP_URL: process.env.MCP_URL || 'http://127.0.0.1:8080/api/mcp',
-        MCP_TOKEN: this.mcpToken
-      },
+      env: (() => {
+        const env = {
+          ...process.env,
+          DSH_HOME: process.env.DSH_HOME || path.join(process.cwd(), '.dsh-home'),
+          DSH_PROFILE: profileName,
+          DSH_SYSTEM_PROMPT: this.instructions,
+          MCP_URL: process.env.MCP_URL || 'http://127.0.0.1:8080/api/mcp',
+          MCP_TOKEN: this.mcpToken
+        };
+        delete env.DSH_PROFILE_DIR;
+        delete env.DSH_SESSION_ID;
+        delete env.DSH_SHELL;
+        delete env.DSH_WEB_URL;
+        return env;
+      })(),
       stdio: ['pipe', 'pipe', 'pipe']
     });
 
-    this.child.on('exit', () => { this.exited = true; });
+    this.child.on('exit', (code) => {
+      this.exited = true;
+      for (const { reject } of this.pending.values()) {
+        reject(new Error(`dsh exited with code ${code}`));
+      }
+      this.pending.clear();
+    });
     this.child.stderr.on('data', (chunk) => {
       process.stderr.write(`[dsh ${this.id}] ${chunk}`);
     });
