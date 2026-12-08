@@ -1,5 +1,5 @@
 <template>
-  <div class="video-audit-container">
+  <div class="video-audit-container page-container">
     <!-- 页面标题 -->
     <div class="page-header">
       <div class="header-left">
@@ -23,7 +23,7 @@
       <el-tab-pane label="已通过" name="approved"></el-tab-pane>
     </el-tabs>
 
-    <el-table :data="videoList" v-loading="loading" stripe style="width: 100%">
+    <el-table :data="videoList" v-loading="loading" stripe height="100%" style="width: 100%">
       <el-table-column label="封面" width="140">
         <template #default="{ row }">
           <el-image
@@ -366,4 +366,8 @@ onMounted(() => {
 .video-tabs {
   margin-bottom: 20px;
 }
+.video-audit-container { display: flex; flex-direction: column; }
+.video-audit-container .video-tabs { flex-shrink: 0; }
+.video-audit-container > .el-table { flex: 1; min-height: 0; }
+.video-audit-container .pagination-wrapper { flex-shrink: 0; }
 </style>

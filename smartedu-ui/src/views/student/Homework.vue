@@ -18,7 +18,7 @@
     </el-card>
 
     <!-- 作业列表 -->
-    <el-card class="list-card">
+    <el-card class="list-card table-card">
       <template #header>
         <div class="card-header">
           <span>我的作业</span>
@@ -26,7 +26,7 @@
         </div>
       </template>
 
-      <el-table :data="homeworkList" v-loading="loading" stripe>
+      <el-table :data="homeworkList" v-loading="loading" stripe height="100%">
         <el-table-column prop="title" label="作业标题" min-width="200" />
         <el-table-column prop="courseName" label="课程" width="150" />
         <el-table-column prop="teacherName" label="教师" width="100" />

@@ -541,6 +541,12 @@ onMounted(() => {
 
 <style scoped lang="scss">
 .learning-analysis {
+  .analysis-content {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
+
   .filter-card {
     margin-bottom: 20px;
 

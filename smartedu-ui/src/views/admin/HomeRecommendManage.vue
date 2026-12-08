@@ -1,5 +1,5 @@
 <template>
-  <div class="recommend-manage-container">
+  <div class="recommend-manage-container page-container">
     <!-- 页面标题 -->
     <div class="page-header">
       <div class="header-left">
@@ -566,4 +566,6 @@ onMounted(() => {
   justify-content: center;
   margin-top: 16px;
 }
+.recommend-manage-container { display: flex; flex-direction: column; }
+.recommend-manage-container .recommend-section { flex: 1; min-height: 0; overflow: auto; }
 </style>

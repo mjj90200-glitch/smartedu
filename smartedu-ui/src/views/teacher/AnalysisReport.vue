@@ -25,7 +25,7 @@
       </div>
     </el-card>
 
-    <div v-loading="loading">
+    <div v-loading="loading" class="page-scroll">
       <el-row :gutter="16" class="summary-row">
         <el-col :span="6">
           <el-card class="summary-card">

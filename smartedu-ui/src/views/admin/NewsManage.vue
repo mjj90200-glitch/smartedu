@@ -1,91 +1,91 @@
 <template>
-  <div class="news-studio">
-    <header class="studio-header">
-      <div class="header-copy">
-        <p class="eyebrow">小智 · 新闻编辑岗位</p>
-        <h1>新闻工作室</h1>
-        <p class="lede">小智负责抓取、写稿、配图与排版；你负责判断哪一条值得被看见。</p>
+  <div class="news-studio page-container">
+    <el-card class="toolbar-card">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <div class="page-title">新闻管理</div>
+          <div class="page-subtitle">小智负责抓取、写稿、配图与排版；你负责判断哪一条值得被看见。</div>
+        </div>
+        <div class="toolbar-right">
+          <el-button type="primary" :loading="fetching" @click="handleFetch">智能抓取</el-button>
+          <el-button @click="openChat">新增新闻</el-button>
+        </div>
       </div>
-      <div class="header-actions">
-        <el-button type="primary" size="large" :loading="fetching" @click="handleFetch">
-          智能抓取
-        </el-button>
-        <el-button size="large" @click="openChat">新增新闻</el-button>
+    </el-card>
+
+    <div class="summary-row">
+      <el-card v-for="item in statCards" :key="item.label" class="summary-card" shadow="never">
+        <div class="summary-label">{{ item.label }}</div>
+        <div class="summary-value">{{ item.value }}</div>
+      </el-card>
+    </div>
+
+    <el-card class="table-card news-table">
+      <div class="toolbar filter-toolbar">
+        <el-input v-model="keyword" placeholder="搜索标题" clearable style="width: 220px" @keyup.enter="loadList" />
+        <el-select v-model="statusFilter" placeholder="全部状态" clearable style="width: 140px" @change="loadList">
+          <el-option label="已发布" :value="1" />
+          <el-option label="待确认" :value="3" />
+          <el-option label="失败" :value="0" />
+        </el-select>
+        <el-button @click="loadList">刷新</el-button>
+        <span class="hint">智能抓取单次最多 10 条，推荐位 6 条</span>
       </div>
-    </header>
-
-    <section class="stat-row">
-      <div class="stat"><span class="num">{{ stats.published }}</span><span class="label">已发布</span></div>
-      <div class="stat"><span class="num">{{ stats.pending }}</span><span class="label">待确认</span></div>
-      <div class="stat"><span class="num">{{ stats.recommended }}<i>/6</i></span><span class="label">推荐位</span></div>
-      <div class="stat"><span class="num">{{ stats.failed }}</span><span class="label">失败</span></div>
-    </section>
-
-    <section class="toolbar">
-      <el-input v-model="keyword" placeholder="搜索标题" clearable style="width: 220px" @keyup.enter="loadList" />
-      <el-select v-model="statusFilter" placeholder="全部状态" clearable style="width: 140px" @change="loadList">
-        <el-option label="已发布" :value="1" />
-        <el-option label="待确认" :value="3" />
-        <el-option label="失败" :value="0" />
-      </el-select>
-      <el-button @click="loadList">刷新</el-button>
-      <span class="hint">智能抓取单次最多 10 条，推荐位 6 条</span>
-    </section>
-
-    <section class="news-table">
-      <el-table :data="list" v-loading="loading" row-key="id" empty-text="还没有小智产出的新闻">
-        <el-table-column label="封面" width="128">
-          <template #default="{ row }">
-            <div class="cover-thumb">
-              <img v-if="row.imageUrl" :src="row.imageUrl" :alt="row.title" @error="onImageError($event)" />
-              <span v-else class="cover-fallback">{{ row.template || 'NEWS' }}</span>
-            </div>
-          </template>
-        </el-table-column>
-        <el-table-column label="标题" min-width="320">
-          <template #default="{ row }">
-            <div class="title-cell">
-              <strong>{{ row.title }}</strong>
-              <div class="meta">
-                <span class="template-tag">{{ templateLabel(row.template) }}</span>
-                <el-tag size="small" :type="statusType(row.status)">{{ statusLabel(row.status) }}</el-tag>
-                <span v-if="row.failReason" class="fail-reason">{{ row.failReason }}</span>
+      <div class="table-fill">
+        <el-table :data="list" v-loading="loading" row-key="id" height="100%" empty-text="还没有小智产出的新闻">
+          <el-table-column label="封面" width="128">
+            <template #default="{ row }">
+              <div class="cover-thumb">
+                <img v-if="row.imageUrl" :src="row.imageUrl" :alt="row.title" @error="onImageError($event)" />
+                <span v-else class="cover-fallback">{{ row.template || 'NEWS' }}</span>
               </div>
-            </div>
-          </template>
-        </el-table-column>
-        <el-table-column label="推荐" width="130">
-          <template #default="{ row }">
-            <div class="recommend-cell">
-              <el-switch :model-value="row.isRecommended === 1" :disabled="row.status !== 1"
-                         @change="(v) => toggleRecommend(asNews(row), Boolean(v))" />
-              <template v-if="row.isRecommended === 1">
-                <el-button link size="small" @click="moveRecommend(asNews(row), -1)">↑</el-button>
-                <el-button link size="small" @click="moveRecommend(asNews(row), 1)">↓</el-button>
-              </template>
-            </div>
-          </template>
-        </el-table-column>
-        <el-table-column label="时间" width="150">
-          <template #default="{ row }">{{ formatTime(row.publishTime) }}</template>
-        </el-table-column>
-        <el-table-column label="操作" width="280" fixed="right">
-          <template #default="{ row }">
-            <el-button link type="primary" size="small" @click="openPreview(asNews(row))">预览</el-button>
-            <el-button link size="small" @click="openEdit(asNews(row))">编辑</el-button>
-            <el-button v-if="row.status === 3" link type="success" size="small" @click="publish(asNews(row))">发布</el-button>
-            <el-button link type="warning" size="small" @click="archive(asNews(row))">下架</el-button>
-            <el-button link type="danger" size="small" @click="remove(asNews(row))">删除</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
+            </template>
+          </el-table-column>
+          <el-table-column label="标题" min-width="320">
+            <template #default="{ row }">
+              <div class="title-cell">
+                <strong>{{ row.title }}</strong>
+                <div class="meta">
+                  <span class="template-tag">{{ templateLabel(row.template) }}</span>
+                  <el-tag size="small" :type="statusType(row.status)">{{ statusLabel(row.status) }}</el-tag>
+                  <span v-if="row.failReason" class="fail-reason">{{ row.failReason }}</span>
+                </div>
+              </div>
+            </template>
+          </el-table-column>
+          <el-table-column label="推荐" width="120">
+            <template #default="{ row }">
+              <div class="recommend-cell">
+                <el-switch :model-value="row.isRecommended === 1" :disabled="row.status !== 1"
+                           @change="(v) => toggleRecommend(asNews(row), Boolean(v))" />
+                <template v-if="row.isRecommended === 1">
+                  <el-button link size="small" @click="moveRecommend(asNews(row), -1)">↑</el-button>
+                  <el-button link size="small" @click="moveRecommend(asNews(row), 1)">↓</el-button>
+                </template>
+              </div>
+            </template>
+          </el-table-column>
+          <el-table-column label="时间" width="150">
+            <template #default="{ row }">{{ formatTime(row.publishTime) }}</template>
+          </el-table-column>
+          <el-table-column label="操作" width="280" fixed="right">
+            <template #default="{ row }">
+              <el-button link type="primary" size="small" @click="openPreview(asNews(row))">预览</el-button>
+              <el-button link size="small" @click="openEdit(asNews(row))">编辑</el-button>
+              <el-button v-if="row.status === 3" link type="success" size="small" @click="publish(asNews(row))">发布</el-button>
+              <el-button link type="warning" size="small" @click="archive(asNews(row))">下架</el-button>
+              <el-button link type="danger" size="small" @click="remove(asNews(row))">删除</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
       <div class="pager">
         <el-pagination v-model:current-page="pageNum" v-model:page-size="pageSize" :total="total"
                        layout="total, prev, pager, next" @current-change="loadList" />
       </div>
-    </section>
+    </el-card>
 
-    <el-drawer v-model="chatOpen" :title="chatTitle" size="480px" @closed="stopPolling">
+<el-drawer v-model="chatOpen" :title="chatTitle" size="480px" @closed="stopPolling">
       <div class="chat-panel">
         <div class="chat-log">
           <div v-for="(msg, index) in messages" :key="index" :class="['chat-msg', msg.role]">
@@ -130,7 +130,7 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { newsStudioApi, type StudioNews } from '@/api/newsStudio'
 
@@ -142,6 +142,12 @@ const keyword = ref('')
 const statusFilter = ref<number | undefined>(undefined)
 const loading = ref(false)
 const stats = reactive({ published: 0, pending: 0, failed: 0, recommended: 0 })
+const statCards = computed(() => [
+  { label: '已发布', value: stats.published },
+  { label: '待确认', value: stats.pending },
+  { label: '推荐位', value: `${stats.recommended}/6` },
+  { label: '失败', value: stats.failed }
+])
 
 const fetching = ref(false)
 const chatOpen = ref(false)
@@ -350,48 +356,42 @@ onBeforeUnmount(stopPolling)
 
 <style scoped>
 .news-studio {
-  --ink: #1f1d1a;
-  --muted: #777168;
-  --paper: #f8f6f1;
-  --rule: #ddd7cb;
   --accent: #a33a2b;
-  padding: 28px 32px 48px;
-  background: var(--paper);
-  min-height: calc(100vh - 64px);
+  background: var(--page-bg);
 }
-.studio-header { display: flex; justify-content: space-between; gap: 24px; align-items: flex-end; padding-bottom: 22px; border-bottom: 2px solid var(--ink); }
-.eyebrow { margin: 0 0 6px; color: var(--accent); font-size: 13px; letter-spacing: 0.08em; }
-h1 { margin: 0; font-family: "Songti SC", "Noto Serif SC", Georgia, serif; font-size: 38px; line-height: 1.15; }
-.lede { margin: 8px 0 0; color: var(--muted); max-width: 60ch; }
-.header-actions { display: flex; gap: 10px; flex-shrink: 0; }
-.stat-row { display: flex; gap: 48px; padding: 22px 0; border-bottom: 1px solid var(--rule); }
-.stat { display: flex; flex-direction: column; gap: 2px; }
-.num { font-family: "Songti SC", Georgia, serif; font-size: 30px; line-height: 1; }
-.num i { font-style: normal; font-size: 14px; color: var(--muted); }
-.label { color: var(--muted); font-size: 13px; }
-.toolbar { display: flex; gap: 12px; align-items: center; padding: 18px 0; }
-.hint { margin-left: auto; color: var(--muted); font-size: 12px; }
-.recommend-cell { display: flex; align-items: center; gap: 4px; }
-.news-table { background: #fff; border: 1px solid var(--rule); padding: 12px 16px 16px; }
-.cover-thumb { width: 104px; height: 68px; background: #ece7dc; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.toolbar-left { display: flex; flex-direction: column; gap: 6px; }
+.toolbar-right { display: flex; gap: 10px; flex-wrap: wrap; }
+.page-title { font-size: 20px; font-weight: 700; color: var(--text-strong); }
+.page-subtitle { font-size: 14px; color: var(--text-muted); }
+.filter-toolbar { justify-content: flex-start; flex-shrink: 0; padding-bottom: 12px; }
+.hint { margin-left: auto; color: var(--text-muted); font-size: 12px; }
+.summary-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; flex-shrink: 0; }
+.summary-card { min-height: 96px; }
+.summary-label { font-size: 14px; color: var(--text-muted); margin-bottom: 14px; }
+.summary-value { font-size: 30px; line-height: 1.1; font-weight: 700; color: #111827; }
+.news-table { flex: 1; min-height: 0; }
+.news-table .table-fill { flex: 1; min-height: 0; }
+.news-table .pager { display: flex; justify-content: flex-end; padding-top: 12px; }
+.cover-thumb { width: 104px; height: 68px; background: #ece7dc; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 4px; }
 .cover-thumb img { width: 100%; height: 100%; object-fit: cover; }
-.cover-fallback { color: var(--muted); font-size: 11px; letter-spacing: 0.1em; }
-.title-cell strong { font-size: 15px; }
+.cover-fallback { color: var(--text-muted); font-size: 11px; letter-spacing: 0.1em; }
+.title-cell strong { font-size: 14px; color: var(--text-strong); }
 .meta { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
-.template-tag { color: var(--accent); font-size: 12px; border: 1px solid currentColor; padding: 0 6px; }
+.template-tag { color: var(--accent); font-size: 12px; border: 1px solid currentColor; padding: 0 6px; border-radius: 2px; }
 .fail-reason { color: #b23a2b; font-size: 12px; }
-.pager { display: flex; justify-content: flex-end; margin-top: 14px; }
+.recommend-cell { display: flex; align-items: center; gap: 4px; }
 .chat-panel { display: flex; flex-direction: column; height: calc(100vh - 120px); }
 .chat-log { flex: 1; overflow: auto; padding-right: 6px; }
 .chat-msg { margin-bottom: 14px; }
-.chat-msg .who { font-size: 12px; color: var(--muted); }
-.chat-msg p { margin: 4px 0 0; padding: 10px 12px; background: #f3efe7; line-height: 1.7; white-space: pre-wrap; }
+.chat-msg .who { font-size: 12px; color: var(--text-muted); }
+.chat-msg p { margin: 4px 0 0; padding: 10px 12px; background: #f3efe7; line-height: 1.7; white-space: pre-wrap; border-radius: 6px; }
 .chat-msg.user p { background: #1f1d1a; color: #fff; }
 .polling { color: var(--accent); font-size: 13px; }
-.chat-input { display: flex; gap: 8px; align-items: flex-end; padding-top: 12px; border-top: 1px solid var(--rule); }
+.chat-input { display: flex; gap: 8px; align-items: flex-end; padding-top: 12px; border-top: 1px solid var(--line); }
 .preview-shell { background: #e9e4da; padding: 18px; min-height: 100%; }
 .preview-toolbar { display: flex; justify-content: center; margin-bottom: 14px; }
-.preview-device { margin: 0 auto; background: var(--paper); box-shadow: 0 8px 24px rgba(0,0,0,.08); }
+.preview-device { margin: 0 auto; background: #fbfaf7; box-shadow: 0 8px 24px rgba(0,0,0,.08); }
 .preview-device.desktop { width: 100%; max-width: 860px; }
 .preview-device.mobile { width: 390px; }
 </style>

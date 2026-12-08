@@ -293,9 +293,10 @@ const handleLogout = async () => {
   }
 
   .layout-main {
-    background-color: #f5f7fa;
+    height: calc(100vh - var(--header-height));
+    background-color: var(--page-bg);
     padding: 0;
-    overflow-y: auto;
+    overflow: hidden;
   }
 }
 

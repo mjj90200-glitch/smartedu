@@ -1,5 +1,5 @@
 <template>
-  <div class="admin-console">
+  <div class="admin-console page-container">
     <div class="page-header">
       <div class="header-left">
         <el-icon class="header-icon"><Monitor /></el-icon>
@@ -14,7 +14,7 @@
 
     <el-tabs v-model="activeTab" @tab-change="handleTabChange">
       <el-tab-pane label="概览" name="overview">
-        <div v-loading="loading">
+        <div v-loading="loading" class="tab-scroll">
           <div class="stat-grid">
             <el-card v-for="card in statCards" :key="card.label" shadow="never" class="stat-card">
               <div class="stat-label">{{ card.label }}</div>
@@ -75,6 +75,7 @@
           :data="errors"
           v-loading="errorLoading"
           size="small"
+          height="100%"
           :empty-text="errorsError ? '加载失败' : '暂无错误日志'"
           @expand-change="handleExpandChange"
         >
@@ -636,4 +637,17 @@ onBeforeUnmount(() => {
   color: #909399;
   font-size: 13px;
 }
+.admin-console {
+  height: calc(100vh - var(--header-height));
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.admin-console .el-tabs { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.admin-console .el-tabs__content { flex: 1; min-height: 0; overflow: hidden; }
+.admin-console .el-tab-pane { height: 100%; min-height: 0; display: flex; flex-direction: column; }
+.admin-console .tab-scroll { flex: 1; min-height: 0; overflow: auto; }
+.admin-console .filter-bar { flex-shrink: 0; }
+.admin-console .el-table { flex: 1; min-height: 0; }
 </style>

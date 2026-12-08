@@ -28,7 +28,7 @@
       </div>
 
       <!-- 作业列表 -->
-      <el-table :data="homeworkList" style="width: 100%" v-loading="loading">
+      <el-table :data="homeworkList" style="width: 100%" height="100%" v-loading="loading">
         <el-table-column prop="title" label="作业标题" min-width="200" />
         <el-table-column prop="courseName" label="课程" width="150" />
         <el-table-column prop="attachmentName" label="附件" width="200">
@@ -987,4 +987,18 @@ onMounted(() => {
   align-items: center;
   min-height: 300px;
 }
+.homework-manage-container > .el-card {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.homework-manage-container > .el-card > .el-card__body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.homework-manage-container .el-table { flex: 1; min-height: 0; }
 </style>

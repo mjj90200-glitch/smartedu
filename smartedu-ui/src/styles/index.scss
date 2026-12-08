@@ -9,6 +9,22 @@
   --sidebar-width: 220px;
   --sidebar-collapsed-width: 64px;
   --header-height: 60px;
+
+  /* 统一前端规范 */
+  --page-bg: #f5f7fa;
+  --surface: #ffffff;
+  --text-strong: #1f2937;
+  --text-body: #374151;
+  --text-muted: #6b7280;
+  --line: #e5e7eb;
+  --line-soft: #f1f5f9;
+  --radius: 8px;
+  --page-pad: 20px;
+  --page-gap: 16px;
+  --table-head-bg: #f8fafc;
+  --table-head-text: #374151;
+  --table-cell-text: #1f2937;
+  --table-row-hover: #f8fbff;
 }
 
 * {
@@ -79,11 +95,97 @@ html, body {
   }
 }
 
-// 页面容器
+// 页面壳层：锁定视口高度，页面本身不滚动
 .page-container {
-  padding: 20px;
-  min-height: calc(100vh - var(--header-height) - 40px);
-  background-color: #f5f7fa;
+  height: calc(100vh - var(--header-height));
+  min-height: 0;
+  padding: var(--page-pad);
+  display: flex;
+  flex-direction: column;
+  gap: var(--page-gap);
+  overflow: hidden;
+  background-color: var(--page-bg);
+}
+
+// 可滚动内容区（图表/长文用）
+.page-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+// 列表卡片：撑满剩余高度，表格内部滚动
+.table-card {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+
+  > .el-card__body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+  }
+
+  .table-fill {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .el-table {
+    height: 100%;
+  }
+
+  .pagination-bar,
+  .pager {
+    flex-shrink: 0;
+  }
+}
+
+// 统一表头 / 表格排版
+.el-table {
+  font-size: 14px;
+  color: var(--table-cell-text);
+
+  th.el-table__cell {
+    height: 44px;
+    padding: 0;
+    background: var(--table-head-bg) !important;
+    color: var(--table-head-text);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    border-bottom: 1px solid var(--line);
+  }
+
+  td.el-table__cell {
+    padding: 10px 0;
+    font-size: 14px;
+    color: var(--table-cell-text);
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .cell {
+    line-height: 1.55;
+  }
+
+  .el-table__row:hover > td.el-table__cell {
+    background: var(--table-row-hover) !important;
+  }
+}
+
+// 统一卡片圆角/标题
+.el-card {
+  border-radius: var(--radius);
+}
+
+.card-title,
+.page-title {
+  color: var(--text-strong);
 }
 
 // 统计卡片
