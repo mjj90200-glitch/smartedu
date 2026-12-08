@@ -447,7 +447,7 @@ const loadXiaozhiDrafts = async () => {
 }
 
 const fillTrialRun = () => {
-  xiaozhiMessage.value = '抓取这条新闻并生成一条草稿：https://www.ithome.com/1/038/541.htm'
+  xiaozhiMessage.value = '抓取这条新闻并生成一条草稿：https://www.ithome.com/1/038/541.htm?xiaozhi=1'
 }
 
 const loadXiaozhiSessions = async () => {
