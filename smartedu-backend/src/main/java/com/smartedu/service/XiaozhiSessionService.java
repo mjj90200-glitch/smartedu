@@ -2,6 +2,7 @@ package com.smartedu.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.smartedu.agent.mcp.McpSessionContext;
+import com.smartedu.agent.runtime.XiaozhiRuntime;
 import com.smartedu.entity.XiaozhiSession;
 import com.smartedu.mapper.XiaozhiSessionMapper;
 import org.springframework.stereotype.Service;
@@ -24,9 +25,11 @@ public class XiaozhiSessionService {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final XiaozhiSessionMapper sessionMapper;
+    private final XiaozhiRuntime runtime;
 
-    public XiaozhiSessionService(XiaozhiSessionMapper sessionMapper) {
+    public XiaozhiSessionService(XiaozhiSessionMapper sessionMapper, XiaozhiRuntime runtime) {
         this.sessionMapper = sessionMapper;
+        this.runtime = runtime;
     }
 
     public record CreateSessionCommand(String title, String mode, Long actorId, String instructions) {
@@ -48,6 +51,20 @@ public class XiaozhiSessionService {
         session.setStatus("CREATED");
         session.setCreatedAt(LocalDateTime.now());
         sessionMapper.insert(session);
+        try {
+            String runtimeId = runtime.createSession(
+                    new XiaozhiRuntime.SessionSpec(session.getTitle(), command.instructions(),
+                            session.getMode(), token));
+            session.setRuntimeSessionId(runtimeId);
+            session.setStatus("RUNNING");
+            session.setStartedAt(LocalDateTime.now());
+            sessionMapper.updateById(session);
+        } catch (RuntimeException e) {
+            session.setStatus("FAILED");
+            session.setErrorMessage(e.getMessage());
+            sessionMapper.updateById(session);
+            throw new com.smartedu.common.exception.BusinessException(500, "启动小智失败：" + e.getMessage());
+        }
         return new CreateSessionResult(session.getId(), token);
     }
 
