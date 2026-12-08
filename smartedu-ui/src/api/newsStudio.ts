@@ -40,6 +40,8 @@ export const newsStudioApi = {
   recommend: (id: number, recommended: boolean, order?: number) =>
     put<void>(`/admin/news/${id}/recommend`, { recommended, order }),
   publish: (id: number) => post<void>(`/admin/news/${id}/publish`),
+  moveRecommend: (id: number, delta: number) =>
+    post<void>(`/admin/news/${id}/recommend/move`, { delta }),
   archive: (id: number) => post<void>(`/admin/news/${id}/archive`),
   remove: (id: number) => del<void>(`/admin/news/${id}`),
   fetch: (topic?: string) => post<{ sessionId: number }>('/admin/news/ai/fetch', { topic }),

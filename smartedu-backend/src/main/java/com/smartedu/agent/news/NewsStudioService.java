@@ -122,6 +122,35 @@ public class NewsStudioService {
         newsMapper.updateById(news);
     }
 
+    public void moveRecommended(Long id, int delta) {
+        News news = require(id);
+        if (!Integer.valueOf(1).equals(news.getIsRecommended())) {
+            throw new BusinessException(400, "该新闻不在推荐位");
+        }
+        List<News> recommended = newsMapper.selectList(new LambdaQueryWrapper<News>()
+                .eq(News::getIsRecommended, 1)
+                .orderByAsc(News::getRecommendOrder)
+                .orderByAsc(News::getId));
+        int index = -1;
+        for (int i = 0; i < recommended.size(); i++) {
+            if (recommended.get(i).getId().equals(id)) {
+                index = i;
+                break;
+            }
+        }
+        int target = index + delta;
+        if (index < 0 || target < 0 || target >= recommended.size()) {
+            return;
+        }
+        News other = recommended.get(target);
+        int mine = index + 1;
+        int theirs = target + 1;
+        news.setRecommendOrder(theirs);
+        other.setRecommendOrder(mine);
+        newsMapper.updateById(news);
+        newsMapper.updateById(other);
+    }
+
     public void archive(Long id) {
         News news = require(id);
         news.setStatus(2);

@@ -115,6 +115,14 @@ public class NewsStudioController {
         return Result.success();
     }
 
+    @PostMapping("/{id}/recommend/move")
+    @Operation(summary = "推荐位上移/下移")
+    public Result<Void> moveRecommend(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        int delta = body.get("delta") instanceof Number n ? n.intValue() : 0;
+        studioService.moveRecommended(id, delta);
+        return Result.success();
+    }
+
     @PostMapping("/{id}/publish")
     @Operation(summary = "发布待确认新闻")
     public Result<Void> publish(@PathVariable Long id) {

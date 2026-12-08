@@ -54,10 +54,16 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="推荐" width="90">
+        <el-table-column label="推荐" width="130">
           <template #default="{ row }">
-            <el-switch :model-value="row.isRecommended === 1" :disabled="row.status !== 1"
-                       @change="(v) => toggleRecommend(asNews(row), Boolean(v))" />
+            <div class="recommend-cell">
+              <el-switch :model-value="row.isRecommended === 1" :disabled="row.status !== 1"
+                         @change="(v) => toggleRecommend(asNews(row), Boolean(v))" />
+              <template v-if="row.isRecommended === 1">
+                <el-button link size="small" @click="moveRecommend(asNews(row), -1)">↑</el-button>
+                <el-button link size="small" @click="moveRecommend(asNews(row), 1)">↓</el-button>
+              </template>
+            </div>
           </template>
         </el-table-column>
         <el-table-column label="时间" width="150">
@@ -305,6 +311,11 @@ const toggleRecommend = async (row: StudioNews, value: boolean) => {
   } catch { /* 拦截器提示 */ }
 }
 
+const moveRecommend = async (row: StudioNews, delta: number) => {
+  await newsStudioApi.moveRecommend(row.id, delta)
+  loadList()
+}
+
 const publish = async (row: StudioNews) => {
   await newsStudioApi.publish(row.id)
   ElMessage.success('已发布')
@@ -360,6 +371,7 @@ h1 { margin: 0; font-family: "Songti SC", "Noto Serif SC", Georgia, serif; font-
 .label { color: var(--muted); font-size: 13px; }
 .toolbar { display: flex; gap: 12px; align-items: center; padding: 18px 0; }
 .hint { margin-left: auto; color: var(--muted); font-size: 12px; }
+.recommend-cell { display: flex; align-items: center; gap: 4px; }
 .news-table { background: #fff; border: 1px solid var(--rule); padding: 12px 16px 16px; }
 .cover-thumb { width: 104px; height: 68px; background: #ece7dc; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .cover-thumb img { width: 100%; height: 100%; object-fit: cover; }
