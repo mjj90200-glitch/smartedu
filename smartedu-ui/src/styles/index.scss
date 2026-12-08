@@ -178,6 +178,42 @@ html, body {
   }
 }
 
+// 表格内部滚动条常显，避免用户以为内容被截断
+.el-table {
+  .el-scrollbar__bar.is-vertical,
+  .el-scrollbar__bar.is-horizontal {
+    display: block !important;
+    opacity: 1 !important;
+    z-index: 5;
+  }
+
+  // 没有溢出时 thumb 是 100%，把整条假滚动条藏掉
+  .el-scrollbar__bar.is-vertical:not(:has(.el-scrollbar__thumb[style*="height:"])) {
+    display: none !important;
+  }
+
+  .el-scrollbar__bar.is-vertical:has(.el-scrollbar__thumb[style*="height: 100%"]) {
+    display: none !important;
+  }
+
+  .el-scrollbar__bar.is-horizontal:has(.el-scrollbar__thumb[style*="width: 100%"]) {
+    display: none !important;
+  }
+
+  .el-scrollbar__bar.is-vertical {
+    width: 8px;
+  }
+
+  .el-scrollbar__thumb {
+    background-color: rgba(31, 41, 55, 0.28) !important;
+    opacity: 1 !important;
+  }
+
+  .el-scrollbar__thumb:hover {
+    background-color: rgba(31, 41, 55, 0.45) !important;
+  }
+}
+
 // 统一卡片圆角/标题
 .el-card {
   border-radius: var(--radius);
