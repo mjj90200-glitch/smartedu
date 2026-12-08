@@ -96,4 +96,14 @@ public class News {
     private String contentBlocks;
 
     private Long agentRunId;
+
+    private String contentHtml;
+
+    private String template;
+
+    private Integer isRecommended;
+
+    private Integer recommendOrder;
+
+    private String failReason;
 }
