@@ -71,6 +71,7 @@ public class NewsServiceImpl extends ServiceImpl<NewsMapper, News> implements Ne
     public List<News> getCarouselNews() {
         return lambdaQuery()
             .eq(News::getNewsType, 1)
+            .eq(News::getStatus, 1)
             .orderByAsc(News::getOrderIndex)
             .list();
     }
@@ -79,6 +80,7 @@ public class NewsServiceImpl extends ServiceImpl<NewsMapper, News> implements Ne
     public List<News> getListNews(Integer limit) {
         return lambdaQuery()
             .eq(News::getNewsType, 2)
+            .eq(News::getStatus, 1)
             .orderByDesc(News::getIsTop)
             .orderByDesc(News::getPublishTime)
             .last("LIMIT " + limit)
