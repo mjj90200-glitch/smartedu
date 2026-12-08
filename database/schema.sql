@@ -241,9 +241,16 @@ CREATE TABLE IF NOT EXISTS `news` (
   `publish_time` datetime DEFAULT NULL COMMENT '发布时间',
   `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `status` tinyint DEFAULT '1' COMMENT '1=已发布 0=草稿 2=已下架',
+  `ai_generated` tinyint DEFAULT '0' COMMENT '是否 AI 生成',
+  `sources` text COMMENT '来源列表 JSON',
+  `confidence` decimal(3,2) DEFAULT NULL COMMENT 'AI 置信度',
+  `content_blocks` mediumtext COMMENT '结构化内容 JSON',
+  `agent_run_id` bigint DEFAULT NULL COMMENT '关联小智会话',
   PRIMARY KEY (`id`),
   KEY `idx_create_time` (`create_time`),
-  KEY `idx_type_time` (`news_type`,`is_top`,`publish_time`)
+  KEY `idx_type_time` (`news_type`,`is_top`,`publish_time`),
+  UNIQUE KEY `uk_news_source_url` (`source_url`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='新闻表';
 CREATE TABLE IF NOT EXISTS `question_like` (
   `id` bigint NOT NULL AUTO_INCREMENT,
@@ -440,3 +447,36 @@ CREATE TABLE IF NOT EXISTS `app_error_logs` (
   KEY `idx_path` (`path`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='系统错误日志';
 
+
+-- ------------------------------------------------------------
+-- 小智会话与事件
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `xiaozhi_sessions` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `title` varchar(200) NOT NULL,
+  `runtime_session_id` varchar(100) DEFAULT NULL,
+  `mode` varchar(20) NOT NULL DEFAULT 'manual',
+  `actor_id` bigint DEFAULT NULL,
+  `mcp_token_hash` varchar(64) DEFAULT NULL,
+  `status` varchar(20) NOT NULL DEFAULT 'CREATED',
+  `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
+  `started_at` datetime DEFAULT NULL,
+  `ended_at` datetime DEFAULT NULL,
+  `error_message` varchar(1000) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_xiaozhi_sessions_status` (`status`),
+  KEY `idx_xiaozhi_sessions_created` (`created_at`),
+  UNIQUE KEY `uk_xiaozhi_token` (`mcp_token_hash`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='小智会话';
+
+CREATE TABLE IF NOT EXISTS `xiaozhi_events` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `session_id` bigint NOT NULL,
+  `seq` bigint NOT NULL,
+  `type` varchar(64) DEFAULT NULL,
+  `payload_json` mediumtext,
+  `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_xiaozhi_event_seq` (`session_id`, `seq`),
+  KEY `idx_xiaozhi_events_session` (`session_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='小智会话事件';

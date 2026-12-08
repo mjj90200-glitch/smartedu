@@ -83,4 +83,17 @@ public class News {
      * 更新时间
      */
     private LocalDateTime updateTime;
+
+    /** 1=已发布 0=草稿 2=已下架 */
+    private Integer status;
+
+    private Integer aiGenerated;
+
+    private String sources;
+
+    private java.math.BigDecimal confidence;
+
+    private String contentBlocks;
+
+    private Long agentRunId;
 }

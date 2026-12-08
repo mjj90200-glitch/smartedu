@@ -1,0 +1,22 @@
+# 小智 profile 覆盖层：接入 Spring Boot MCP，尽量关闭 shell 类工具。
+- id: persistent-bash
+  disabled: true
+- id: persistent-pwsh
+  disabled: true
+- id: terminal
+  disabled: true
+- id: terminal-bash
+  disabled: true
+- id: terminal-pwsh
+  disabled: true
+- id: subprocess
+  disabled: true
+- insert:
+    - id: mcp-xiaozhi
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: xiaozhi
+        transport: streamable-http
+        url: !!js process.env.MCP_URL
+        headers:
+          Authorization: !!js '`Bearer ${process.env.MCP_TOKEN}`'

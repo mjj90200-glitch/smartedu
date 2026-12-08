@@ -35,3 +35,7 @@ tmp/
 
 # superpowers scratch workspace
 .superpowers/
+
+# xiaozhi runtime
+xiaozhi-runtime/node_modules/
+xiaozhi-runtime/.dsh-home/
