@@ -1,0 +1,104 @@
+import { spawn } from 'node:child_process';
+import { createInterface } from 'node:readline';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const PATCH = path.join(here, '..', 'profile', 'mcp.patch.yml');
+
+/**
+ * 一个 dsh 子进程对应一个会话。负责 JSON-RPC 握手、事件缓存、超时回收。
+ */
+export class DshProcess {
+  constructor({ id, instructions, mcpToken, timeoutMs = 300000 }) {
+    this.id = id;
+    this.instructions = instructions || '';
+    this.mcpToken = mcpToken || '';
+    this.timeoutMs = timeoutMs;
+    this.events = [];
+    this.pending = new Map();
+    this.nextId = 1;
+    this.exited = false;
+  }
+
+  async start() {
+    const bin = process.env.DSH_BIN || 'dsh';
+    const args = ['--profile', process.env.DSH_PROFILE || 'sdk-minimal', '--patch', PATCH];
+    const command = bin.endsWith('.mjs') ? process.execPath : bin;
+    const spawnArgs = bin.endsWith('.mjs') ? [bin, ...args] : args;
+    this.child = spawn(command, spawnArgs, {
+      cwd: process.env.DSH_WORKSPACE || process.cwd(),
+      env: {
+        ...process.env,
+        DSH_HOME: process.env.DSH_HOME || path.join(process.cwd(), '.dsh-home'),
+        DSH_SYSTEM_PROMPT: this.instructions,
+        MCP_URL: process.env.MCP_URL || 'http://127.0.0.1:8080/api/mcp',
+        MCP_TOKEN: this.mcpToken
+      },
+      stdio: ['pipe', 'pipe', 'pipe']
+    });
+
+    this.child.on('exit', () => { this.exited = true; });
+    this.child.stderr.on('data', (chunk) => {
+      process.stderr.write(`[dsh ${this.id}] ${chunk}`);
+    });
+    createInterface({ input: this.child.stdout }).on('line', (line) => this.onLine(line));
+
+    this.timer = setTimeout(() => this.close(), this.timeoutMs);
+    await this.request('initialize', {
+      provider: 'deepseek-official',
+      model: process.env.DSH_MODEL || 'deepseek-chat',
+      cwd: process.env.DSH_WORKSPACE || process.cwd(),
+      maxTokens: Number(process.env.DSH_MAX_TOKENS || 4096)
+    });
+  }
+
+  onLine(line) {
+    let message;
+    try { message = JSON.parse(line); } catch { return; }
+    if (message.id !== undefined && this.pending.has(message.id)) {
+      const { resolve, reject } = this.pending.get(message.id);
+      this.pending.delete(message.id);
+      if (message.error) reject(new Error(message.error.message));
+      else resolve(message.result);
+      return;
+    }
+    if (message.method === 'session.event') {
+      const event = message.params?.event;
+      if (event) {
+        this.events.push({ seq: event.seq, type: event.type, payload: event.data });
+      }
+    }
+  }
+
+  request(method, params) {
+    if (this.exited) return Promise.reject(new Error('dsh process exited'));
+    const id = this.nextId++;
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, { resolve, reject });
+      this.child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
+    });
+  }
+
+  send(text) {
+    return this.request('session/prompt', {
+      sessionId: this.id,
+      contentBlocks: [{ type: 'text', text }]
+    });
+  }
+
+  eventsAfter(after) {
+    return this.events.filter((event) => event.seq > after);
+  }
+
+  async close() {
+    clearTimeout(this.timer);
+    if (!this.child || this.exited) return;
+    try {
+      this.child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: this.nextId++, method: 'shutdown' }) + '\n');
+    } catch {}
+    setTimeout(() => {
+      if (!this.exited) this.child.kill('SIGKILL');
+    }, 1000).unref();
+  }
+}
