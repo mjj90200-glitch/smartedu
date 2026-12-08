@@ -1,4 +1,11 @@
 services:
+  searxng:
+    image: searxng/searxng:latest
+    ports:
+      - "127.0.0.1:${SEARXNG_PORT:-8888}:8080"
+    volumes:
+      - ./searxng:/etc/searxng
+    restart: unless-stopped
   mysql:
     image: mysql:8.0
     environment:
@@ -27,6 +34,7 @@ services:
       AI_BASE_URL: ${AI_BASE_URL:-https://api.deepseek.com}
       AI_ENDPOINT: ${AI_ENDPOINT:-https://api.deepseek.com/v1/chat/completions}
       AI_MODEL: ${AI_MODEL:-deepseek-chat}
+      SEARXNG_BASE_URL: http://searxng:8080
       JWT_SECRET: ${JWT_SECRET:-dev-only-secret-key-change-me-in-production-0123456789}
     ports:
       - "${BACKEND_PORT:-8080}:8080"

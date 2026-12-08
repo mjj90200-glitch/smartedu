@@ -15,6 +15,7 @@ export interface News {
   publishTime: string
   createTime: string
   updateTime: string
+  sources?: string
 }
 
 /**
@@ -22,6 +23,14 @@ export interface News {
  */
 export function getCarouselNews() {
   return get<News[]>('/news/carousel')
+}
+
+export function getRecommendedNews() {
+  return get<News[]>('/news/recommended')
+}
+
+export function getNewsDetail(id: number) {
+  return get<News & { contentHtml?: string; template?: string }>(`/news/${id}`)
 }
 
 /**

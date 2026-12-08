@@ -23,16 +23,22 @@ import static org.mockito.Mockito.when;
 class NewsStudioServiceTest {
 
     private final NewsMapper newsMapper = mock(NewsMapper.class);
+    private final MediaStorage mediaStorage = mock(MediaStorage.class);
     private final NewsStudioService service =
-            new NewsStudioService(newsMapper, new NewsHtmlSanitizer(), new ObjectMapper());
+            new NewsStudioService(newsMapper, new NewsHtmlSanitizer(), new ObjectMapper(), mediaStorage);
 
     @BeforeAll
     static void initTableInfo() {
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), News.class);
     }
 
+    private void stubMedia() {
+        when(mediaStorage.downloadToLocal(any())).thenAnswer(inv -> inv.getArgument(0));
+    }
+
     @Test
     void publishesNewNews() {
+        stubMedia();
         when(newsMapper.selectOne(any())).thenReturn(null);
         when(newsMapper.insert(any(News.class))).thenAnswer(inv -> {
             ((News) inv.getArgument(0)).setId(5L);
@@ -61,6 +67,7 @@ class NewsStudioServiceTest {
 
     @Test
     void savesPendingWithStatusThree() {
+        stubMedia();
         when(newsMapper.selectOne(any())).thenReturn(null);
         when(newsMapper.insert(any(News.class))).thenAnswer(inv -> {
             ((News) inv.getArgument(0)).setId(6L);

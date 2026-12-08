@@ -170,3 +170,24 @@ sidecar 启动时会生成 `xiaozhi` profile，只挂载 MCP 工具（不含 she
 ```bash
 E2E_BASE_URL=http://127.0.0.1:8080/api python3 scripts/e2e-xiaozhi.py
 ```
+
+## 新闻工作室（小智 · 新闻编辑）
+
+管理员端 `/admin/news` 已重做为新闻工作室：
+
+- 「智能抓取」由小智从 IT之家 抓取（单次 ≤10 条），生成站内 HTML 并直接发布
+- 「新增新闻」用对话描述，小智通过 SearXNG 联网搜索、生成 HTML，先存「待确认」
+- 新闻推荐位 6 条，首页轮播直接展示；点击进入站内 `/news/:id`
+- 新闻正文为清洗后的 HTML，图片下载到 `uploads/news/`，不再跳转外站
+
+启动 SearXNG（可选，仅对话搜索需要）：
+
+```bash
+docker compose up -d searxng
+```
+
+已有库需要执行：
+
+```bash
+mysql -u root -p < database/migrations/2026-12-08-news-studio.sql
+```

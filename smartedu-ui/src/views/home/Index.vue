@@ -366,7 +366,7 @@ import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/store/modules/user'
 import { ElMessage } from 'element-plus'
-import { getCarouselNews, getListNews } from '@/api/news'
+import { getListNews, getRecommendedNews } from '@/api/news'
 import { getHomeVideos } from '@/api/video'
 import { getHomeRecommendList } from '@/api/homeRecommend'
 import { getLearningDashboardNote } from '@/api/student'
@@ -514,12 +514,7 @@ const formatTime = (time: string): string => {
 
 // 处理新闻点击
 const handleNewsClick = (news: NewsItem) => {
-  if (news.sourceUrl && news.sourceUrl !== '#') {
-    window.open(news.sourceUrl, '_blank')
-  } else {
-    console.log('查看新闻详情:', news.title)
-    // TODO: 跳转到新闻详情页
-  }
+  router.push(`/news/${news.id}`)
 }
 
 // 刷新新闻（从 API 加载）
@@ -532,7 +527,7 @@ const refreshNews = async () => {
 
     // 并行请求
     const [carouselRes, listRes] = await Promise.all([
-      getCarouselNews(),
+      getRecommendedNews(),
       getListNews(10)
     ])
 
@@ -578,6 +573,8 @@ const getImageUrl = (url: string): string => {
   if (url.startsWith('http://') || url.startsWith('https://')) {
     return url
   }
+  // 已经是 /api 开头就直接使用
+  if (url.startsWith('/api/')) return url
   // 否则添加 /api 前缀
   return '/api' + url
 }

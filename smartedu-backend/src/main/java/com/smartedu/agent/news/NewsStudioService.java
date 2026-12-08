@@ -5,6 +5,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.smartedu.common.exception.BusinessException;
 import com.smartedu.entity.News;
 import com.smartedu.mapper.NewsMapper;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -23,11 +25,14 @@ public class NewsStudioService {
     private final NewsMapper newsMapper;
     private final NewsHtmlSanitizer sanitizer;
     private final ObjectMapper objectMapper;
+    private final MediaStorage mediaStorage;
 
-    public NewsStudioService(NewsMapper newsMapper, NewsHtmlSanitizer sanitizer, ObjectMapper objectMapper) {
+    public NewsStudioService(NewsMapper newsMapper, NewsHtmlSanitizer sanitizer,
+                             ObjectMapper objectMapper, MediaStorage mediaStorage) {
         this.newsMapper = newsMapper;
         this.sanitizer = sanitizer;
         this.objectMapper = objectMapper;
+        this.mediaStorage = mediaStorage;
     }
 
     public Long publish(NewsHtmlPayload payload, Long sessionId) {
@@ -58,9 +63,10 @@ public class NewsStudioService {
         news.setStatus(status);
         news.setTitle(payload.title().trim());
         news.setSummary(payload.summary().trim());
-        news.setContentHtml(sanitizer.sanitize(payload.html()));
+        String localizedHtml = localizeImages(payload.html());
+        news.setContentHtml(sanitizer.sanitize(localizedHtml));
         news.setTemplate(NewsTemplate.from(payload.template()).cssName());
-        news.setImageUrl(payload.coverUrl());
+        news.setImageUrl(payload.coverUrl() == null ? null : mediaStorage.downloadToLocal(payload.coverUrl()));
         news.setSources(writeJson(payload.sources()));
         news.setConfidence(payload.confidence() == null ? null : BigDecimal.valueOf(payload.confidence()));
         news.setAgentRunId(sessionId);
@@ -112,6 +118,19 @@ public class NewsStudioService {
         newsMapper.updateById(news);
     }
 
+    public void edit(Long id, String title, String summary, String html) {
+        News news = require(id);
+        requireLength(title, 10, 80, "标题");
+        requireLength(summary, 40, 200, "摘要");
+        if (html != null && !html.isBlank()) {
+            news.setContentHtml(sanitizer.sanitize(html));
+        }
+        news.setTitle(title.trim());
+        news.setSummary(summary.trim());
+        news.setUpdateTime(LocalDateTime.now());
+        newsMapper.updateById(news);
+    }
+
     public News preview(Long id) {
         return require(id);
     }
@@ -122,6 +141,17 @@ public class NewsStudioService {
             throw new BusinessException(404, "新闻不存在");
         }
         return news;
+    }
+
+    private String localizeImages(String html) {
+        Document doc = Jsoup.parseBodyFragment(html);
+        for (org.jsoup.nodes.Element img : doc.select("img")) {
+            String src = img.attr("src");
+            if (src.startsWith("http://") || src.startsWith("https://")) {
+                img.attr("src", mediaStorage.downloadToLocal(src));
+            }
+        }
+        return doc.body().html();
     }
 
     private void validate(NewsHtmlPayload payload) {

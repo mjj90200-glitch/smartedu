@@ -20,7 +20,9 @@ public class XiaozhiSessionService {
 
     /** P0 只允许这三个工具；发布/删除不在内 */
     private static final Set<String> P0_TOOLS = Set.of(
-            "news_list_source_items", "news_fetch_article", "news_save_draft");
+            "news_list_source_items", "news_fetch_article", "news_save_draft",
+            "news_save_published_html", "news_save_pending_html",
+            "news_save_preference", "search_web");
 
     private static final SecureRandom RANDOM = new SecureRandom();
 

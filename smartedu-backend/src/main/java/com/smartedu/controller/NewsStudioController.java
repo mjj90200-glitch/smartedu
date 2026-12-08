@@ -1,0 +1,170 @@
+package com.smartedu.controller;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.smartedu.agent.news.NewsFetchOrchestrator;
+import com.smartedu.agent.news.NewsStudioPrompt;
+import com.smartedu.agent.news.NewsStudioService;
+import com.smartedu.common.result.PageResult;
+import com.smartedu.common.result.Result;
+import com.smartedu.entity.News;
+import com.smartedu.entity.NewsAgentPreference;
+import com.smartedu.mapper.NewsAgentPreferenceMapper;
+import com.smartedu.mapper.NewsMapper;
+import com.smartedu.service.XiaozhiSessionService;
+import com.smartedu.vo.NewsStudioItemVO;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+@RestController
+@RequestMapping("/admin/news")
+@PreAuthorize("hasRole('ADMIN')")
+@Tag(name = "新闻工作室", description = "小智新闻管理与推荐")
+public class NewsStudioController {
+
+    private final NewsMapper newsMapper;
+    private final NewsStudioService studioService;
+    private final NewsFetchOrchestrator orchestrator;
+    private final XiaozhiSessionService sessionService;
+    private final NewsAgentPreferenceMapper preferenceMapper;
+
+    public NewsStudioController(NewsMapper newsMapper, NewsStudioService studioService,
+                                NewsFetchOrchestrator orchestrator, XiaozhiSessionService sessionService,
+                                NewsAgentPreferenceMapper preferenceMapper) {
+        this.newsMapper = newsMapper;
+        this.studioService = studioService;
+        this.orchestrator = orchestrator;
+        this.sessionService = sessionService;
+        this.preferenceMapper = preferenceMapper;
+    }
+
+    @GetMapping("/list")
+    @Operation(summary = "新闻工作室列表（不含归档）")
+    public Result<PageResult<NewsStudioItemVO>> list(
+            @RequestParam(defaultValue = "1") Integer pageNum,
+            @RequestParam(defaultValue = "10") Integer pageSize,
+            @RequestParam(required = false) Integer status,
+            @RequestParam(required = false) String keyword) {
+        LambdaQueryWrapper<News> query = new LambdaQueryWrapper<News>()
+                .ne(News::getStatus, 2)
+                .eq(status != null, News::getStatus, status)
+                .like(keyword != null && !keyword.isBlank(), News::getTitle, keyword)
+                .orderByDesc(News::getId);
+        Page<News> page = newsMapper.selectPage(new Page<>(pageNum, pageSize), query);
+        return Result.success(PageResult.of(page.getRecords().stream().map(NewsStudioItemVO::from).toList(),
+                page.getTotal(), page.getCurrent(), page.getSize()));
+    }
+
+    @GetMapping("/stats")
+    @Operation(summary = "工作室统计")
+    public Result<Map<String, Object>> stats() {
+        long published = newsMapper.selectCount(new LambdaQueryWrapper<News>()
+                .eq(News::getStatus, 1).eq(News::getAiGenerated, 1));
+        long pending = newsMapper.selectCount(new LambdaQueryWrapper<News>()
+                .eq(News::getStatus, 3));
+        long failed = newsMapper.selectCount(new LambdaQueryWrapper<News>()
+                .eq(News::getStatus, 0));
+        long recommended = newsMapper.selectCount(new LambdaQueryWrapper<News>()
+                .eq(News::getIsRecommended, 1).eq(News::getStatus, 1));
+        return Result.success(Map.of("published", published, "pending", pending,
+                "failed", failed, "recommended", recommended));
+    }
+
+    @GetMapping("/{id}/preview")
+    @Operation(summary = "预览 HTML")
+    public Result<Map<String, Object>> preview(@PathVariable Long id) {
+        News news = studioService.preview(id);
+        return Result.success(Map.of(
+                "id", news.getId(),
+                "title", news.getTitle() == null ? "" : news.getTitle(),
+                "summary", news.getSummary() == null ? "" : news.getSummary(),
+                "template", news.getTemplate() == null ? "" : news.getTemplate(),
+                "html", news.getContentHtml() == null ? "" : news.getContentHtml(),
+                "coverUrl", news.getImageUrl() == null ? "" : news.getImageUrl()));
+    }
+
+    @PutMapping("/{id}")
+    @Operation(summary = "编辑标题/摘要/HTML")
+    public Result<Void> edit(@PathVariable Long id, @RequestBody Map<String, String> body) {
+        studioService.edit(id, body.get("title"), body.get("summary"), body.get("html"));
+        return Result.success();
+    }
+
+    @PutMapping("/{id}/recommend")
+    @Operation(summary = "推荐开关/排序")
+    public Result<Void> recommend(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        boolean recommended = Boolean.TRUE.equals(body.get("recommended"));
+        Integer order = body.get("order") instanceof Number n ? n.intValue() : null;
+        studioService.setRecommended(id, recommended, order);
+        return Result.success();
+    }
+
+    @PostMapping("/{id}/publish")
+    @Operation(summary = "发布待确认新闻")
+    public Result<Void> publish(@PathVariable Long id) {
+        studioService.publishPending(id);
+        return Result.success();
+    }
+
+    @PostMapping("/{id}/archive")
+    @Operation(summary = "下架")
+    public Result<Void> archive(@PathVariable Long id) {
+        studioService.archive(id);
+        return Result.success();
+    }
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "删除")
+    public Result<Void> delete(@PathVariable Long id) {
+        newsMapper.deleteById(id);
+        return Result.success();
+    }
+
+    @PostMapping("/ai/fetch")
+    @Operation(summary = "智能抓取 10 条")
+    public Result<Map<String, Object>> fetch(@RequestBody(required = false) Map<String, String> body) {
+        String topic = body == null ? null : body.get("topic");
+        Long sessionId = orchestrator.start(topic, currentUserId());
+        return Result.success(Map.of("sessionId", sessionId));
+    }
+
+    @PostMapping("/ai/chat")
+    @Operation(summary = "对话找新闻（待确认）")
+    public Result<Map<String, Object>> chat(@RequestBody Map<String, String> body) {
+        String text = body == null ? "" : body.getOrDefault("text", "");
+        String preferences = preferenceMapper.selectList(new LambdaQueryWrapper<NewsAgentPreference>()
+                        .eq(NewsAgentPreference::getAdminId, currentUserId())
+                        .orderByDesc(NewsAgentPreference::getWeight).last("LIMIT 5"))
+                .stream().map(NewsAgentPreference::getTopic).collect(Collectors.joining("、"));
+        XiaozhiSessionService.CreateSessionResult created = sessionService.createSession(
+                new XiaozhiSessionService.CreateSessionCommand("新闻对话", "chat", currentUserId(),
+                        NewsStudioPrompt.SYSTEM));
+        sessionService.sendMessage(created.sessionId(),
+                NewsStudioPrompt.chat(preferences) + "\n管理员要求：" + text);
+        return Result.success(Map.of("sessionId", created.sessionId()));
+    }
+
+    private Long currentUserId() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication instanceof com.smartedu.security.JwtAuthenticationToken token) {
+            return token.getUserId();
+        }
+        return null;
+    }
+}

@@ -160,3 +160,6 @@ ai:
     # OpenAI 兼容端点（火山 Coding Plan 专用）
     endpoint: ${AI_ENDPOINT:https://api.deepseek.com/v1/chat/completions}
 
+
+searxng:
+  base-url: ${SEARXNG_BASE_URL:http://127.0.0.1:8888}

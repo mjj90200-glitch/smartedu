@@ -24,6 +24,12 @@ const routes: RouteRecordRaw[] = [
         name: 'Home',
         component: () => import('@/views/home/Index.vue'),
         meta: { title: '首页', icon: 'Home' }
+      },
+      {
+        path: 'news/:id',
+        name: 'NewsDetail',
+        component: () => import('@/views/news/NewsDetail.vue'),
+        meta: { title: '新闻详情' }
       }
     ]
   },
