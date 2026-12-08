@@ -48,4 +48,11 @@ class UrlGuardTest {
         assertThrows(BusinessException.class, () -> guard.check("https://www.ithome.com@127.0.0.1/a"));
         assertThrows(BusinessException.class, () -> guard.check("https://127.0.0.1/a"));
     }
+
+    @Test
+    void publicModeAllowsPublicHostsButBlocksPrivate() {
+        assertEquals("example.com", guard.checkPublic("https://example.com/a").getHost());
+        assertThrows(com.smartedu.common.exception.BusinessException.class,
+                () -> guard.checkPublic("https://127.0.0.1/a"));
+    }
 }

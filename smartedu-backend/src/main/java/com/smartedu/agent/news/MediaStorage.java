@@ -34,7 +34,7 @@ public class MediaStorage {
         if (imageUrl.startsWith("/api/uploads/news/")) {
             return imageUrl;
         }
-        byte[] bytes = httpClient.getBytes(imageUrl);
+        byte[] bytes = httpClient.getBytesPublic(imageUrl);
         if (bytes.length > MAX_BYTES) {
             throw new BusinessException(400, "图片超过 5MB");
         }

@@ -104,7 +104,7 @@
           </el-radio-group>
         </div>
         <div :class="['preview-device', previewWidth]">
-          <article v-if="previewHtml" class="news-article" v-html="previewHtml"></article>
+          <div v-if="previewHtml" class="news-article-host" v-html="previewHtml"></div>
         </div>
       </div>
     </el-drawer>

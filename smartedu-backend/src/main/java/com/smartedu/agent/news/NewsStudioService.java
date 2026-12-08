@@ -44,16 +44,29 @@ public class NewsStudioService {
     }
 
     private Long save(NewsHtmlPayload payload, Long sessionId, int status) {
-        validate(payload);
+        String canonicalUrl = canonicalUrl(payload.sourceUrl());
+        String localizedHtml = localizeImages(payload.html());
+        String cover = payload.coverUrl() == null ? null : mediaStorage.downloadToLocal(payload.coverUrl());
+        validate(payload, localizedHtml, cover);
+        long produced = newsMapper.selectCount(new LambdaQueryWrapper<News>()
+                .eq(News::getAgentRunId, sessionId)
+                .eq(News::getAiGenerated, 1)
+                .eq(News::getStatus, 1));
+        if (produced >= 10) {
+            throw new BusinessException(400, "单次抓取最多 10 条");
+        }
         News existing = newsMapper.selectOne(new LambdaQueryWrapper<News>()
-                .eq(News::getSourceUrl, payload.sourceUrl()).last("LIMIT 1"));
+                .eq(News::getSourceUrl, canonicalUrl).last("LIMIT 1"));
         if (existing != null && Integer.valueOf(1).equals(existing.getStatus())) {
             throw new BusinessException(409, "同源新闻已发布");
+        }
+        if (existing != null && Integer.valueOf(2).equals(existing.getStatus())) {
+            throw new BusinessException(409, "同源新闻已下架，跳过");
         }
         boolean insert = existing == null;
         News news = insert ? new News() : existing;
         if (insert) {
-            news.setSourceUrl(payload.sourceUrl());
+            news.setSourceUrl(canonicalUrl);
             news.setNewsType(2);
             news.setIsTop(0);
             news.setIsManual(1);
@@ -63,10 +76,9 @@ public class NewsStudioService {
         news.setStatus(status);
         news.setTitle(payload.title().trim());
         news.setSummary(payload.summary().trim());
-        String localizedHtml = localizeImages(payload.html());
         news.setContentHtml(sanitizer.sanitize(localizedHtml));
         news.setTemplate(NewsTemplate.from(payload.template()).cssName());
-        news.setImageUrl(payload.coverUrl() == null ? null : mediaStorage.downloadToLocal(payload.coverUrl()));
+        news.setImageUrl(cover);
         news.setSources(writeJson(payload.sources()));
         news.setConfidence(payload.confidence() == null ? null : BigDecimal.valueOf(payload.confidence()));
         news.setAgentRunId(sessionId);
@@ -154,7 +166,7 @@ public class NewsStudioService {
         return doc.body().html();
     }
 
-    private void validate(NewsHtmlPayload payload) {
+    private void validate(NewsHtmlPayload payload, String localizedHtml, String cover) {
         if (payload == null || !StringUtils.hasText(payload.sourceUrl())) {
             throw new BusinessException(400, "缺少来源 URL");
         }
@@ -163,16 +175,65 @@ public class NewsStudioService {
         if (payload.sources() == null || payload.sources().isEmpty()) {
             throw new BusinessException(400, "至少需要一个来源");
         }
-        if (payload.coverUrl() != null && !payload.coverUrl().startsWith("/api/uploads/news/")) {
+        if (cover != null && !cover.startsWith("/api/uploads/news/")) {
             throw new BusinessException(400, "封面必须是本地图片");
         }
-        sanitizer.validate(payload.html());
+        sanitizer.validate(localizedHtml);
     }
 
     private static void requireLength(String value, int min, int max, String label) {
         int length = value == null ? 0 : value.trim().length();
         if (length < min || length > max) {
             throw new BusinessException(400, label + "长度必须在 " + min + "-" + max + " 字");
+        }
+    }
+
+    public void recordFailure(String sourceUrl, String title, String reason, Long sessionId) {
+        if (!StringUtils.hasText(sourceUrl)) {
+            return;
+        }
+        String canonical = canonicalUrl(sourceUrl);
+        News existing = newsMapper.selectOne(new LambdaQueryWrapper<News>()
+                .eq(News::getSourceUrl, canonical).last("LIMIT 1"));
+        if (existing != null) {
+            return;
+        }
+        News failure = new News();
+        failure.setSourceUrl(canonical);
+        failure.setTitle((title == null || title.isBlank() ? "抓取失败：" + canonical : title));
+        if (failure.getTitle().length() > 200) {
+            failure.setTitle(failure.getTitle().substring(0, 200));
+        }
+        failure.setStatus(0);
+        failure.setAiGenerated(1);
+        failure.setAgentRunId(sessionId);
+        failure.setFailReason(reason == null ? "未知错误" : reason.substring(0, Math.min(500, reason.length())));
+        failure.setNewsType(2);
+        failure.setIsTop(0);
+        failure.setIsManual(1);
+        failure.setCreateTime(LocalDateTime.now());
+        failure.setUpdateTime(LocalDateTime.now());
+        newsMapper.insert(failure);
+    }
+
+    private static String canonicalUrl(String url) {
+        try {
+            java.net.URI uri = java.net.URI.create(url.trim());
+            String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase();
+            String path = uri.getPath() == null ? "" : uri.getPath();
+            while (path.endsWith("/") && path.length() > 1) {
+                path = path.substring(0, path.length() - 1);
+            }
+            String query = uri.getQuery();
+            String keptQuery = "";
+            if (query != null) {
+                keptQuery = java.util.Arrays.stream(query.split("&"))
+                        .filter(part -> !part.startsWith("utm_") && !part.startsWith("spm="))
+                        .reduce((a, b) -> a + "&" + b).orElse("");
+            }
+            return uri.getScheme() + "://" + host + path + (keptQuery.isBlank() ? "" : "?" + keptQuery);
+        } catch (Exception e) {
+            return url.trim();
         }
     }
 

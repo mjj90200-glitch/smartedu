@@ -44,7 +44,7 @@ public class FetchArticleTool implements McpTool {
         if (!(raw instanceof String url) || url.isBlank()) {
             throw new BusinessException(400, "url 不能为空");
         }
-        String html = httpClient.get(url);
+        String html = httpClient.getPublic(url);
         ArticleExtractor.ExtractedArticle article = extractor.extract(html, url);
         return Map.of(
                 "title", article.title(),

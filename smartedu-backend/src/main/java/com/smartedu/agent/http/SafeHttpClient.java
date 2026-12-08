@@ -34,10 +34,22 @@ public class SafeHttpClient {
         return new String(getBytes(url), StandardCharsets.UTF_8);
     }
 
+    public String getPublic(String url) {
+        return new String(getBytes(url, false), StandardCharsets.UTF_8);
+    }
+
     public byte[] getBytes(String url) {
+        return getBytes(url, true);
+    }
+
+    public byte[] getBytesPublic(String url) {
+        return getBytes(url, false);
+    }
+
+    public byte[] getBytes(String url, boolean internal) {
         String current = url;
         for (int i = 0; i <= MAX_REDIRECTS; i++) {
-            URI uri = urlGuard.check(current);
+            URI uri = internal ? urlGuard.check(current) : urlGuard.checkPublic(current);
             HttpRequest request = HttpRequest.newBuilder(uri)
                     .timeout(Duration.ofSeconds(15))
                     .header("User-Agent", "SmartEdu-Xiaozhi/1.0")

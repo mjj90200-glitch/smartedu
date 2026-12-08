@@ -36,6 +36,14 @@ public class UrlGuard {
     }
 
     public URI check(String url) {
+        return check(url, true);
+    }
+
+    public URI checkPublic(String url) {
+        return check(url, false);
+    }
+
+    private URI check(String url, boolean internal) {
         URI uri;
         try {
             uri = URI.create(url);
@@ -50,7 +58,7 @@ public class UrlGuard {
             throw new BusinessException(400, "URL 不允许包含用户信息");
         }
         String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(Locale.ROOT);
-        if (!ALLOWED_HOSTS.contains(host)) {
+        if (internal && !ALLOWED_HOSTS.contains(host)) {
             throw new BusinessException(400, "不允许抓取该域名：" + host);
         }
         InetAddress[] addresses;

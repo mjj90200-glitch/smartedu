@@ -10,7 +10,7 @@
           <span>{{ news?.sourceName }}</span>
           <span>{{ formatTime(news?.publishTime) }}</span>
         </div>
-        <article v-if="news?.contentHtml" class="news-article" :class="news.template || 'brief'" v-html="news.contentHtml"></article>
+        <div v-if="news?.contentHtml" class="news-article-host" v-html="news.contentHtml"></div>
         <el-empty v-else description="这篇新闻暂无正文" />
         <div v-if="news?.sources" class="detail-sources">
           <h3>来源</h3>

@@ -5,6 +5,7 @@ import com.smartedu.agent.mcp.McpSessionContext;
 import com.smartedu.agent.mcp.McpTool;
 import com.smartedu.agent.news.NewsHtmlPayload;
 import com.smartedu.agent.news.NewsStudioService;
+import com.smartedu.common.exception.BusinessException;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -50,7 +51,12 @@ public class SaveNewsHtmlTool implements McpTool {
     @Override
     public Object call(Map<String, Object> args, McpSessionContext ctx) {
         NewsHtmlPayload payload = objectMapper.convertValue(args, NewsHtmlPayload.class);
-        Long id = studioService.publish(payload, ctx.sessionId());
-        return Map.of("newsId", id, "status", "published");
+        try {
+            Long id = studioService.publish(payload, ctx.sessionId());
+            return Map.of("newsId", id, "status", "published");
+        } catch (BusinessException e) {
+            studioService.recordFailure(payload.sourceUrl(), payload.title(), e.getMessage(), ctx.sessionId());
+            throw e;
+        }
     }
 }

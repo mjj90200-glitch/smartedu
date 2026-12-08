@@ -102,4 +102,30 @@ class NewsStudioServiceTest {
                 List.of(new NewsHtmlPayload.Source("来源", "https://www.ithome.com/1/1.htm")),
                 0.8);
     }
+
+    @Test
+    void localizesExternalImagesBeforeValidation() {
+        when(mediaStorage.downloadToLocal("https://img.ithome.com/a.jpg"))
+                .thenReturn("/api/uploads/news/x.jpg");
+        when(newsMapper.selectOne(any())).thenReturn(null);
+        when(newsMapper.insert(any(News.class))).thenAnswer(inv -> {
+            ((News) inv.getArgument(0)).setId(11L);
+            return 1;
+        });
+        NewsHtmlPayload payload = new NewsHtmlPayload(
+                "https://www.ithome.com/1/2.htm",
+                "这是一个足够长的测试标题",
+                "这是一段足够长的测试摘要内容，用于验证新闻工作室的发布流程能够正常通过，至少需要四十个字符。",
+                "brief",
+                "<article class=\"news-article brief\"><h2>小标题</h2><p>第一段</p><p>第二段</p><img src=\"https://img.ithome.com/a.jpg\"></article>",
+                null,
+                List.of(new NewsHtmlPayload.Source("来源", "https://www.ithome.com/1/2.htm")),
+                0.8);
+
+        service.publish(payload, 9L);
+
+        ArgumentCaptor<News> captor = ArgumentCaptor.forClass(News.class);
+        verify(newsMapper).insert(captor.capture());
+        assertEquals(true, captor.getValue().getContentHtml().contains("/api/uploads/news/x.jpg"));
+    }
 }

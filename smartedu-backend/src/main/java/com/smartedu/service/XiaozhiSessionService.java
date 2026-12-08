@@ -19,10 +19,12 @@ import java.util.Set;
 public class XiaozhiSessionService {
 
     /** P0 只允许这三个工具；发布/删除不在内 */
-    private static final Set<String> P0_TOOLS = Set.of(
-            "news_list_source_items", "news_fetch_article", "news_save_draft",
-            "news_save_published_html", "news_save_pending_html",
-            "news_save_preference", "search_web");
+    private static final Set<String> BATCH_TOOLS = Set.of(
+            "news_list_source_items", "news_fetch_article", "news_save_published_html");
+    private static final Set<String> CHAT_TOOLS = Set.of(
+            "news_fetch_article", "search_web", "news_save_pending_html", "news_save_preference");
+    private static final Set<String> DEFAULT_TOOLS = Set.of(
+            "news_list_source_items", "news_fetch_article", "news_save_draft");
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -129,7 +131,18 @@ public class XiaozhiSessionService {
         if (session == null) {
             return null;
         }
-        return new McpSessionContext(session.getId(), session.getActorId(), session.getMode(), P0_TOOLS);
+        return new McpSessionContext(session.getId(), session.getActorId(), session.getMode(),
+                toolsFor(session.getMode()));
+    }
+
+    private static Set<String> toolsFor(String mode) {
+        if ("batch".equals(mode)) {
+            return BATCH_TOOLS;
+        }
+        if ("chat".equals(mode)) {
+            return CHAT_TOOLS;
+        }
+        return DEFAULT_TOOLS;
     }
 
     static String sha256(String value) {
