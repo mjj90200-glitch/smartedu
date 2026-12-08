@@ -94,11 +94,25 @@ public class XiaozhiSessionService {
 
     public void cancel(Long id) {
         XiaozhiSession session = getById(id);
-        if (session.getRuntimeSessionId() != null) {
-            runtime.cancel(session.getRuntimeSessionId());
+        try {
+            if (session.getRuntimeSessionId() != null) {
+                runtime.cancel(session.getRuntimeSessionId());
+            }
+        } catch (RuntimeException ignored) {
+            // sidecar 可能已不在；仍然把会话标记为取消
+        } finally {
+            session.setStatus("CANCELLED");
+            session.setEndedAt(LocalDateTime.now());
+            sessionMapper.updateById(session);
         }
-        session.setStatus("CANCELLED");
-        session.setEndedAt(LocalDateTime.now());
+    }
+
+    public void updateStatus(Long id, String status) {
+        XiaozhiSession session = getById(id);
+        session.setStatus(status);
+        if ("IDLE".equals(status) || "FAILED".equals(status)) {
+            session.setEndedAt(LocalDateTime.now());
+        }
         sessionMapper.updateById(session);
     }
 
@@ -108,6 +122,7 @@ public class XiaozhiSessionService {
         }
         XiaozhiSession session = sessionMapper.selectOne(new LambdaQueryWrapper<XiaozhiSession>()
                 .eq(XiaozhiSession::getMcpTokenHash, sha256(token))
+                .in(XiaozhiSession::getStatus, "CREATED", "RUNNING")
                 .last("LIMIT 1"));
         if (session == null) {
             return null;

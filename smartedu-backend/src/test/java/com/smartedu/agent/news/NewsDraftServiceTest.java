@@ -13,6 +13,7 @@ import org.mockito.ArgumentCaptor;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -34,7 +35,7 @@ class NewsDraftServiceTest {
             return 1;
         });
 
-        Long id = service.save(NewsDraftValidatorTest.valid());
+        Long id = service.save(NewsDraftValidatorTest.valid(), 9L);
 
         assertEquals(42L, id);
         ArgumentCaptor<News> captor = ArgumentCaptor.forClass(News.class);
@@ -49,11 +50,38 @@ class NewsDraftServiceTest {
         News existing = new News();
         existing.setId(7L);
         existing.setSourceUrl("https://www.ithome.com/1.htm");
+        existing.setAiGenerated(1);
         when(newsMapper.selectOne(any())).thenReturn(existing);
 
-        Long id = service.save(NewsDraftValidatorTest.valid());
+        Long id = service.save(NewsDraftValidatorTest.valid(), 9L);
 
         assertEquals(7L, id);
         verify(newsMapper).updateById(existing);
+    }
+
+    @Test
+    void rejectsWhenPublishedNewsExists() {
+        News existing = new News();
+        existing.setId(8L);
+        existing.setSourceUrl("https://www.ithome.com/1.htm");
+        existing.setStatus(1);
+        existing.setAiGenerated(0);
+        when(newsMapper.selectOne(any())).thenReturn(existing);
+
+        assertThrows(com.smartedu.common.exception.BusinessException.class,
+                () -> service.save(NewsDraftValidatorTest.valid(), 9L));
+    }
+
+    @Test
+    void rejectsOverwritingHumanDraft() {
+        News existing = new News();
+        existing.setId(9L);
+        existing.setSourceUrl("https://www.ithome.com/1.htm");
+        existing.setStatus(0);
+        existing.setAiGenerated(0);
+        when(newsMapper.selectOne(any())).thenReturn(existing);
+
+        assertThrows(com.smartedu.common.exception.BusinessException.class,
+                () -> service.save(NewsDraftValidatorTest.valid(), 9L));
     }
 }

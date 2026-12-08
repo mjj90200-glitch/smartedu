@@ -60,6 +60,14 @@ def main():
     assert any(e["type"] == "tool/call" and "news_save_draft" in (e["payloadJson"] or "")
                for e in events), "模型没有调用 news_save_draft"
 
+    # 工具表回归：不允许出现 shell / 文件写入类工具
+    header = next((e for e in events if e["type"] == "request/header"), None)
+    assert header, "缺少 request/header 事件"
+    tools = [t["name"] for t in json.loads(header["payloadJson"])["header"]["tools"]]
+    forbidden = {"bash", "write", "edit", "read"}
+    assert not (forbidden & set(tools)), f"出现了不该暴露的工具：{forbidden & set(tools)}"
+    print(f"tools={tools}")
+
     _, drafts = http("GET", "/admin/xiaozhi/drafts", token)
     rows = [d for d in drafts.get("data") or [] if d["sourceUrl"].startswith(ARTICLE)]
     assert rows, f"没有找到草稿：{drafts}"

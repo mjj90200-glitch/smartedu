@@ -1,9 +1,11 @@
 import http from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { DshProcess } from './dsh-process.mjs';
+import { prepareProfile } from './prepare-profile.mjs';
 
 const sessions = new Map();
 const MAX_SESSIONS = Number(process.env.MAX_SESSIONS || 2);
+prepareProfile();
 
 function json(res, status, body) {
   const data = JSON.stringify(body);
@@ -28,6 +30,9 @@ export function createServer() {
     }
 
     if (req.method === 'POST' && url.pathname === '/v1/sessions') {
+      for (const [id, proc] of sessions) {
+        if (proc.exited) sessions.delete(id);
+      }
       if (sessions.size >= MAX_SESSIONS) {
         return json(res, 429, { message: 'too many sessions' });
       }
@@ -77,7 +82,7 @@ export function createServer() {
 
 if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
   const port = Number(process.env.PORT || 8090);
-  createServer().listen(port, () => {
+  createServer().listen(port, process.env.HOST || '127.0.0.1', () => {
     process.stdout.write(`xiaozhi-runtime listening on ${port}\n`);
   });
 }

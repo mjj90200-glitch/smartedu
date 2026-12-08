@@ -45,4 +45,24 @@ class NewsDraftValidatorTest {
                         new NewsDraftPayload.Block("paragraph", "第二段正文", null, null, null)),
                 List.of("AI"), List.of(new NewsDraftPayload.Source("原文", "https://www.ithome.com/1.htm")), 0.8);
     }
+
+    @Test
+    void rejectsHtmlInTitle() {
+        NewsDraftPayload p = new NewsDraftPayload("https://www.ithome.com/1.htm", "<b>这是一个足够长的测试标题</b>", valid().summary(), valid().blocks(), List.of(), valid().sources(), 0.8);
+        assertThrows(BusinessException.class, () -> validator.validate(p));
+    }
+
+    @Test
+    void rejectsUnknownBlockType() {
+        NewsDraftPayload.Block block = new NewsDraftPayload.Block("script", "x", null, null, null);
+        NewsDraftPayload p = new NewsDraftPayload("https://www.ithome.com/1.htm", valid().title(), valid().summary(), List.of(block, valid().blocks().get(1)), List.of(), valid().sources(), 0.8);
+        assertThrows(BusinessException.class, () -> validator.validate(p));
+    }
+
+    @Test
+    void rejectsJavascriptSourceUrl() {
+        NewsDraftPayload p = new NewsDraftPayload("javascript:alert(1)", valid().title(), valid().summary(), valid().blocks(), List.of(),
+                List.of(new NewsDraftPayload.Source("x", "javascript:alert(1)")), 0.8);
+        assertThrows(BusinessException.class, () -> validator.validate(p));
+    }
 }

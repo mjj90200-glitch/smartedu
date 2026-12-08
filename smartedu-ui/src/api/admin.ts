@@ -130,6 +130,7 @@ export const adminApi = {
   createXiaozhiSession: (title?: string) => post<{ sessionId: number }>('/admin/xiaozhi/sessions', { title }),
   getXiaozhiSessions: () => get<XiaozhiSession[]>('/admin/xiaozhi/sessions'),
   getXiaozhiEvents: (id: number, after = 0) => get<XiaozhiEvent[]>(`/admin/xiaozhi/sessions/${id}/events`, { after }),
+  getXiaozhiDrafts: () => get<Array<{ id: number; title: string; sourceUrl: string; confidence: number; createdAt: string }>>('/admin/xiaozhi/drafts'),
   sendXiaozhiMessage: (id: number, text: string) => post<void>(`/admin/xiaozhi/sessions/${id}/messages`, { text }),
   cancelXiaozhiSession: (id: number) => post<void>(`/admin/xiaozhi/sessions/${id}/cancel`)
 }

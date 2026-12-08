@@ -47,7 +47,7 @@ public class SaveNewsDraftTool implements McpTool {
     @Override
     public Object call(Map<String, Object> args, McpSessionContext ctx) {
         NewsDraftPayload payload = objectMapper.convertValue(args, NewsDraftPayload.class);
-        Long id = draftService.save(payload);
+        Long id = draftService.save(payload, ctx.sessionId());
         return Map.of("newsId", id, "status", "draft");
     }
 }

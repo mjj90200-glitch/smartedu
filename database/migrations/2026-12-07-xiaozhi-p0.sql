@@ -71,3 +71,9 @@ SET @sql = (SELECT IF(COUNT(*)=0,
   'SELECT 1') FROM information_schema.STATISTICS
   WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='news' AND INDEX_NAME='uk_news_source_url');
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql = (SELECT IF(COUNT(*)=0,
+  'ALTER TABLE `xiaozhi_sessions` ADD UNIQUE KEY `uk_xiaozhi_token` (`mcp_token_hash`)',
+  'SELECT 1') FROM information_schema.STATISTICS
+  WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='xiaozhi_sessions' AND INDEX_NAME='uk_xiaozhi_token');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;

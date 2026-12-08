@@ -25,12 +25,17 @@ public class NewsDraftService {
         this.objectMapper = objectMapper;
     }
 
-    public Long save(NewsDraftPayload payload) {
+    public Long save(NewsDraftPayload payload, Long sessionId) {
         validator.validate(payload);
         News news = newsMapper.selectOne(new LambdaQueryWrapper<News>()
                 .eq(News::getSourceUrl, payload.sourceUrl())
-                .eq(News::getStatus, 0)
                 .last("LIMIT 1"));
+        if (news != null && Integer.valueOf(1).equals(news.getStatus())) {
+            throw new com.smartedu.common.exception.BusinessException(409, "同源新闻已发布，不能覆盖");
+        }
+        if (news != null && !Integer.valueOf(1).equals(news.getAiGenerated())) {
+            throw new com.smartedu.common.exception.BusinessException(409, "同源存在人工草稿，不能覆盖");
+        }
         boolean insert = news == null;
         if (insert) {
             news = new News();
@@ -51,6 +56,7 @@ public class NewsDraftService {
         news.setImageUrl(coverPath(payload));
         news.setPublishTime(LocalDateTime.now());
         news.setUpdateTime(LocalDateTime.now());
+        news.setAgentRunId(sessionId);
         if (insert) {
             newsMapper.insert(news);
         } else {

@@ -158,11 +158,13 @@ cd xiaozhi-runtime
 PORT=8090 \
 MCP_URL=http://127.0.0.1:8080/api/mcp \
 DSH_HOME=/tmp/xiaozhi-dsh \
+DSH_NODE_MODULES="$(pwd)/node_modules" \
 DEEPSEEK_API_KEY=sk-... \
 node src/server.mjs
 ```
 
-管理端「运维台 → 小智」可新建会话、发指令、查看事件；P0 只会生成新闻草稿，
+sidecar 启动时会生成 `xiaozhi` profile，只挂载 MCP 工具（不含 shell/文件工具）。
+管理端「运维台 → 小智」可新建会话、发指令、查看事件与草稿；P0 只会生成新闻草稿，
 不会发布或删除。端到端脚本：
 
 ```bash

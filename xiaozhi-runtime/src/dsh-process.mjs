@@ -22,9 +22,9 @@ export class DshProcess {
   }
 
   async start() {
-    const bin = process.env.DSH_BIN || 'dsh';
-    const profileName = process.env.DSH_PROFILE_NAME || 'sdk-minimal';
-    const args = ['--profile', profileName, '--patch', PATCH];
+    const bin = process.env.DSH_BIN || path.join(here, '..', 'node_modules', '.bin', 'dsh');
+    const profileName = process.env.DSH_PROFILE_NAME || 'xiaozhi';
+    const args = ['--profile', profileName];
     const isScript = bin.endsWith('.mjs') || bin.endsWith('.js');
     const command = isScript ? process.execPath : bin;
     const spawnArgs = isScript ? [bin, ...args] : args;
@@ -48,6 +48,11 @@ export class DshProcess {
       stdio: ['pipe', 'pipe', 'pipe']
     });
 
+    this.child.on('error', (error) => {
+      this.exited = true;
+      for (const { reject } of this.pending.values()) reject(error);
+      this.pending.clear();
+    });
     this.child.on('exit', (code) => {
       this.exited = true;
       for (const { reject } of this.pending.values()) {

@@ -204,6 +204,7 @@
               <div class="filter-bar">
                 <el-tag>{{ activeXiaozhi.status }}</el-tag>
                 <el-button size="small" @click="loadXiaozhiEvents">刷新事件</el-button>
+                <el-button size="small" @click="fillTrialRun">试运行</el-button>
                 <el-button size="small" type="danger" @click="cancelXiaozhi">取消</el-button>
               </div>
               <div class="event-log">
@@ -214,6 +215,11 @@
                 <el-input v-model="xiaozhiMessage" placeholder="给小智发指令，例如：抓这条新闻生成草稿 https://..." @keyup.enter="sendXiaozhi" />
                 <el-button type="primary" :loading="xiaozhiSending" @click="sendXiaozhi">发送</el-button>
               </div>
+              <el-table :data="xiaozhiDrafts" size="small" empty-text="暂无草稿" style="margin-top: 12px">
+                <el-table-column prop="id" label="ID" width="70" />
+                <el-table-column prop="title" label="草稿标题" show-overflow-tooltip />
+                <el-table-column prop="confidence" label="置信度" width="90" />
+              </el-table>
             </div>
             <el-empty v-else description="选择或新建一个会话" />
           </el-col>
@@ -430,10 +436,25 @@ const xiaozhiEvents = ref<XiaozhiEvent[]>([])
 const xiaozhiMessage = ref('')
 const xiaozhiSending = ref(false)
 
+
+const xiaozhiDrafts = ref<Array<{ id: number; title: string; sourceUrl: string; confidence: number; createdAt: string }>>([])
+
+const loadXiaozhiDrafts = async () => {
+  try {
+    const res = await adminApi.getXiaozhiDrafts()
+    if (res.code === 200) xiaozhiDrafts.value = res.data
+  } catch { /* 拦截器已提示 */ }
+}
+
+const fillTrialRun = () => {
+  xiaozhiMessage.value = '抓取这条新闻并生成一条草稿：https://www.ithome.com/1/038/541.htm'
+}
+
 const loadXiaozhiSessions = async () => {
   try {
     const res = await adminApi.getXiaozhiSessions()
     if (res.code === 200) xiaozhiSessions.value = res.data
+    loadXiaozhiDrafts()
   } catch { /* 拦截器已提示 */ }
 }
 
@@ -459,6 +480,7 @@ const loadXiaozhiEvents = async () => {
   try {
     const res = await adminApi.getXiaozhiEvents(activeXiaozhi.value.id)
     if (res.code === 200) xiaozhiEvents.value = res.data
+    loadXiaozhiDrafts()
   } catch { /* 拦截器已提示 */ }
 }
 

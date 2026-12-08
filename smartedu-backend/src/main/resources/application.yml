@@ -136,6 +136,8 @@ logging:
 # 新闻 API 配置
 # ============================================================
 news:
+  legacy-fetch:
+    enabled: false
   api:
     # 使用 IT 之家 RSS 订阅（完全免费，无需 API key）
     # IT 之家科技新闻：https://www.ithome.com/rss/
