@@ -53,10 +53,22 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.news-detail-page { background: #f2eee6; min-height: calc(100vh - 64px); padding: 32px 16px 64px; }
-.detail-shell { max-width: 920px; margin: 0 auto; background: #fbfaf7; box-shadow: 0 10px 40px rgba(35, 28, 20, .08); }
-.detail-meta { display: flex; gap: 14px; align-items: center; padding: 18px 24px 0; color: #777168; font-size: 13px; }
-.template { color: #a33a2b; border: 1px solid currentColor; padding: 0 6px; }
-.detail-sources { max-width: 72ch; margin: 0 auto; padding: 0 24px 40px; color: #777168; font-size: 13px; }
-.detail-sources h3 { font-size: 14px; color: #1f1d1a; }
+.news-detail-page {
+  height: calc(100vh - var(--header-height));
+  overflow-y: auto;
+  background: #f5f7fa;
+  padding: 24px 16px 48px;
+}
+.detail-shell {
+  max-width: 920px;
+  margin: 0 auto;
+  background: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, .04);
+  overflow: hidden;
+}
+.detail-meta { display: flex; gap: 14px; align-items: center; padding: 18px 24px 0; color: #6b7280; font-size: 13px; }
+.template { color: #2563eb; border: 1px solid currentColor; padding: 0 6px; }
+.detail-sources { max-width: 72ch; margin: 0 auto; padding: 0 24px 40px; color: #6b7280; font-size: 13px; }
+.detail-sources h3 { font-size: 14px; color: #1f2937; }
 </style>

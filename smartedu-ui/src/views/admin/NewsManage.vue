@@ -458,13 +458,13 @@ onBeforeUnmount(() => { stopPolling(); stopFetchPolling() })
 .chat-log { flex: 1; overflow: auto; padding-right: 6px; }
 .chat-msg { margin-bottom: 14px; }
 .chat-msg .who { font-size: 12px; color: var(--text-muted); }
-.chat-msg p { margin: 4px 0 0; padding: 10px 12px; background: #f3efe7; line-height: 1.7; white-space: pre-wrap; border-radius: 6px; }
+.chat-msg p { margin: 4px 0 0; padding: 10px 12px; background: #f5f7fa; line-height: 1.7; white-space: pre-wrap; border-radius: 6px; }
 .chat-msg.user p { background: #1f1d1a; color: #fff; }
 .polling { color: var(--accent); font-size: 13px; }
 .chat-input { display: flex; gap: 8px; align-items: flex-end; padding-top: 12px; border-top: 1px solid var(--line); }
-.preview-shell { background: #e9e4da; padding: 18px; min-height: 100%; }
+.preview-shell { background: #f5f7fa; padding: 18px; min-height: 100%; }
 .preview-toolbar { display: flex; justify-content: center; margin-bottom: 14px; }
-.preview-device { margin: 0 auto; background: #fbfaf7; box-shadow: 0 8px 24px rgba(0,0,0,.08); }
+.preview-device { margin: 0 auto; background: #ffffff; box-shadow: 0 8px 24px rgba(0,0,0,.08); }
 .preview-device.desktop { width: 100%; max-width: 860px; }
 .preview-device.mobile { width: 390px; }
 </style>
