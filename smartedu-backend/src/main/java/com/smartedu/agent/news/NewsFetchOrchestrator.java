@@ -34,6 +34,11 @@ public class NewsFetchOrchestrator {
     }
 
     public Long start(String topic, Long adminId) {
+        return start(topic, adminId, 10);
+    }
+
+    public Long start(String topic, Long adminId, Integer limit) {
+        int batchSize = limit == null ? 10 : Math.max(1, Math.min(10, limit));
         long today = newsMapper.selectCount(new LambdaQueryWrapper<News>()
                 .eq(News::getAiGenerated, 1)
                 .ge(News::getPublishTime, LocalDate.now().atStartOfDay()));
@@ -49,7 +54,7 @@ public class NewsFetchOrchestrator {
                 new XiaozhiSessionService.CreateSessionCommand("智能抓取", "batch", adminId,
                         NewsStudioPrompt.SYSTEM));
         sessionService.sendMessage(created.sessionId(),
-                NewsStudioPrompt.batch(topic, preferences));
+                NewsStudioPrompt.batch(topic, preferences, batchSize));
         return created.sessionId();
     }
 }

@@ -7,10 +7,19 @@
           <div class="page-subtitle">小智负责抓取、写稿、配图与排版；你负责判断哪一条值得被看见。</div>
         </div>
         <div class="toolbar-right">
-          <el-button type="primary" :loading="fetching" @click="handleFetch">智能抓取</el-button>
+          <el-button type="primary" :loading="fetching || fetchActive" :disabled="fetchActive" @click="handleFetch">智能抓取</el-button>
           <el-button @click="openChat">新增新闻</el-button>
         </div>
       </div>
+    </el-card>
+
+    <el-card v-if="fetchActive" class="fetch-card" shadow="never">
+      <div class="fetch-row">
+        <span class="fetch-title">小智正在抓取</span>
+        <span class="fetch-status">{{ fetchStatus }}</span>
+      </div>
+      <el-progress :percentage="fetchPercent" :show-text="false" :stroke-width="6" />
+      <div class="fetch-meta">已发布 {{ fetchDone }} 条 · 完成后结果会直接出现在下方列表</div>
     </el-card>
 
     <div class="summary-row">
@@ -150,6 +159,14 @@ const statCards = computed(() => [
 ])
 
 const fetching = ref(false)
+const fetchActive = ref(false)
+const fetchDone = ref(0)
+const fetchPercent = ref(0)
+const fetchStatus = ref('')
+const fetchStartedAt = ref(0)
+const seenFetchCalls = new Set<number>()
+const seenFetchResults = new Set<number>()
+let fetchTimer: number | null = null
 const chatOpen = ref(false)
 const chatTitle = ref('小智 · 新闻对话')
 const sessionId = ref<number | null>(null)
@@ -195,22 +212,73 @@ const loadList = async () => {
 }
 
 const handleFetch = async () => {
-  try {
-    await ElMessageBox.confirm('小智会从 IT之家 抓取最多 10 条并直接发布，继续？', '智能抓取', { type: 'warning' })
-  } catch { return }
+  if (fetchActive.value) return
   fetching.value = true
   try {
     const res = await newsStudioApi.fetch()
     if (res.code === 200) {
-      chatOpen.value = true
-      chatTitle.value = '小智 · 智能抓取'
-      sessionId.value = res.data.sessionId
-      messages.value = [{ role: 'agent', text: '开始抓取，我会逐条生成 HTML 并发布。' }]
-      startPolling()
+      fetchActive.value = true
+      fetchDone.value = 0
+      fetchPercent.value = 3
+      fetchStatus.value = '正在从 IT之家 挑选新闻…'
+      fetchStartedAt.value = Date.now()
+      seenFetchCalls.clear()
+      seenFetchResults.clear()
+      startFetchPolling(res.data.sessionId)
     }
   } finally {
     fetching.value = false
   }
+}
+
+const startFetchPolling = (id: number) => {
+  stopFetchPolling()
+  fetchTimer = window.setInterval(async () => {
+    try {
+      const res = await newsStudioApi.events(id)
+      if (res.code !== 200) return
+      for (const event of res.data) {
+        const payload = event.payloadJson || ''
+        if (event.type === 'tool/call' && payload.includes('news_save_published_html')
+            && !seenFetchCalls.has(event.seq)) {
+          seenFetchCalls.add(event.seq)
+          fetchPercent.value = Math.min(90, Math.round((seenFetchCalls.size / 10) * 100))
+          fetchStatus.value = '正在生成 HTML 并发布…'
+        }
+        if (event.type === 'tool/result' && payload.includes('"status":"published"')
+            && !payload.includes('"isError":true') && !seenFetchResults.has(event.seq)) {
+          seenFetchResults.add(event.seq)
+          fetchDone.value += 1
+          fetchStatus.value = `已发布 ${fetchDone.value} 条，继续处理…`
+        }
+      }
+      if (res.data.some(e => e.type === 'turn/end')) {
+        finishFetch()
+      } else if (Date.now() - fetchStartedAt.value > 20 * 60 * 1000) {
+        fetchStatus.value = '抓取超时，请稍后刷新列表查看结果'
+        finishFetch(false)
+      }
+    } catch { /* 继续轮询 */ }
+  }, 3000)
+}
+
+const finishFetch = (notify = true) => {
+  stopFetchPolling()
+  fetchActive.value = false
+  fetchPercent.value = 100
+  loadList()
+  loadStats()
+  if (!notify) return
+  if (fetchDone.value > 0) {
+    ElMessage.success(`抓取完成，已发布 ${fetchDone.value} 条`)
+  } else {
+    ElMessage.warning('抓取结束，但没有发布成功，请查看失败列表')
+  }
+}
+
+const stopFetchPolling = () => {
+  if (fetchTimer) window.clearInterval(fetchTimer)
+  fetchTimer = null
 }
 
 const openChat = () => {
@@ -351,7 +419,7 @@ onMounted(() => {
   loadList()
   loadStats()
 })
-onBeforeUnmount(stopPolling)
+onBeforeUnmount(() => { stopPolling(); stopFetchPolling() })
 </script>
 
 <style scoped>
@@ -366,6 +434,11 @@ onBeforeUnmount(stopPolling)
 .page-subtitle { font-size: 14px; color: var(--text-muted); }
 .filter-toolbar { justify-content: flex-start; flex-shrink: 0; padding-bottom: 12px; }
 .hint { margin-left: auto; color: var(--text-muted); font-size: 12px; }
+.fetch-card { flex-shrink: 0; }
+.fetch-row { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+.fetch-title { font-size: 14px; font-weight: 600; color: var(--text-strong); }
+.fetch-status { font-size: 13px; color: var(--text-muted); }
+.fetch-meta { margin-top: 8px; font-size: 12px; color: var(--text-muted); }
 .summary-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; flex-shrink: 0; }
 .summary-card { min-height: 96px; }
 .summary-label { font-size: 14px; color: var(--text-muted); margin-bottom: 14px; }

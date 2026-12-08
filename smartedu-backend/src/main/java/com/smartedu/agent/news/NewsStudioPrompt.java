@@ -27,8 +27,8 @@ public final class NewsStudioPrompt {
     private NewsStudioPrompt() {
     }
 
-    public static String batch(String topic, String preferences) {
-        return "执行今日智能抓取：从 IT之家 列表里挑选最多 10 条适合学生阅读的科技新闻，"
+    public static String batch(String topic, String preferences, int limit) {
+        return "执行今日智能抓取：从 IT之家 列表里挑选最多 " + limit + " 条适合学生阅读的科技新闻，"
                 + "逐条抓取正文、生成站内 HTML 并调用 news_save_published_html 直接发布。"
                 + (topic == null || topic.isBlank() ? "" : "本次主题偏好：" + topic + "。")
                 + (preferences == null || preferences.isBlank() ? "" : "长期偏好：" + preferences + "。")

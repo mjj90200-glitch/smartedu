@@ -146,9 +146,10 @@ public class NewsStudioController {
 
     @PostMapping("/ai/fetch")
     @Operation(summary = "智能抓取 10 条")
-    public Result<Map<String, Object>> fetch(@RequestBody(required = false) Map<String, String> body) {
-        String topic = body == null ? null : body.get("topic");
-        Long sessionId = orchestrator.start(topic, currentUserId());
+    public Result<Map<String, Object>> fetch(@RequestBody(required = false) Map<String, Object> body) {
+        String topic = body == null || body.get("topic") == null ? null : String.valueOf(body.get("topic"));
+        Integer limit = body == null || !(body.get("limit") instanceof Number n) ? null : n.intValue();
+        Long sessionId = orchestrator.start(topic, currentUserId(), limit);
         return Result.success(Map.of("sessionId", sessionId));
     }
 
