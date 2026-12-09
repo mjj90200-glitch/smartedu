@@ -191,3 +191,7 @@ docker compose up -d searxng
 ```bash
 mysql -u root -p < database/migrations/2026-12-08-news-studio.sql
 ```
+
+## 开发计划
+
+跨模块的长期目标与待重做功能记录在 [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md)。
