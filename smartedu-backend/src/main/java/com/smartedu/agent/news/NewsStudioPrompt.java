@@ -15,7 +15,7 @@ public final class NewsStudioPrompt {
             - 至少一个 <h2>、两个 <p>；图片用 <figure><img src="原图URL"><figcaption>图注</figcaption></figure>，
               服务端会自动把图片下载到本地。
             - 不要写 <style>、<script>、<iframe>、<a>、内联事件；不要整篇搬运原文，用中文重写。
-            - 标题 10-80 字，摘要 40-200 字，必须给出 sourceUrl 与 sources。
+            - 标题 10-80 字，摘要 40-200 字，必须给出 sourceUrl；sources 必须是 [{"title":"来源名","url":"https://..."}] 对象数组，不能写成字符串数组。
 
             工具：
             - 智能抓取：news_list_source_items → news_fetch_article → news_save_published_html

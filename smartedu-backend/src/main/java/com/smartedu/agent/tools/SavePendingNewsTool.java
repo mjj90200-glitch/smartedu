@@ -30,7 +30,7 @@ public class SavePendingNewsTool implements McpTool {
 
     @Override
     public String description() {
-        return "保存一条待确认的 HTML 新闻，管理员预览后再发布。参数与发布工具相同。";
+        return "保存一条待确认的 HTML 新闻，管理员预览后再发布。参数与发布工具相同；sources 必须是 [{title,url}] 对象数组。";
     }
 
     @Override
@@ -42,7 +42,13 @@ public class SavePendingNewsTool implements McpTool {
                 "template", Map.of("type", "string", "enum", List.of("feature", "brief", "visual")),
                 "html", Map.of("type", "string"),
                 "coverUrl", Map.of("type", "string"),
-                "sources", Map.of("type", "array"),
+                "sources", Map.of("type", "array", "minItems", 1,
+                        "items", Map.of("type", "object",
+                                "properties", Map.of(
+                                        "title", Map.of("type", "string", "description", "来源标题"),
+                                        "url", Map.of("type", "string", "description", "来源 URL")),
+                                "required", List.of("title", "url"),
+                                "additionalProperties", false)),
                 "confidence", Map.of("type", "number")),
                 "required", List.of("sourceUrl", "title", "summary", "template", "html", "sources"),
                 "additionalProperties", false);

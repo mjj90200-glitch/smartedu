@@ -30,7 +30,7 @@ public class SaveNewsHtmlTool implements McpTool {
 
     @Override
     public String description() {
-        return "保存并直接发布一条 HTML 新闻。HTML 必须使用 feature/brief/visual 三套模板之一，图片必须是本地路径。";
+        return "保存并直接发布一条 HTML 新闻。HTML 必须使用 feature/brief/visual 三套模板之一，图片必须是本地路径。sources 必须是 [{title,url}] 对象数组，不能是字符串数组。";
     }
 
     @Override
@@ -42,7 +42,13 @@ public class SaveNewsHtmlTool implements McpTool {
                 "template", Map.of("type", "string", "enum", List.of("feature", "brief", "visual")),
                 "html", Map.of("type", "string"),
                 "coverUrl", Map.of("type", "string"),
-                "sources", Map.of("type", "array"),
+                "sources", Map.of("type", "array", "minItems", 1,
+                        "items", Map.of("type", "object",
+                                "properties", Map.of(
+                                        "title", Map.of("type", "string", "description", "来源标题"),
+                                        "url", Map.of("type", "string", "description", "来源 URL")),
+                                "required", List.of("title", "url"),
+                                "additionalProperties", false)),
                 "confidence", Map.of("type", "number")),
                 "required", List.of("sourceUrl", "title", "summary", "template", "html", "sources"),
                 "additionalProperties", false);
