@@ -38,6 +38,7 @@ public final class NewsStudioPrompt {
     public static String chat(String preferences) {
         return (preferences == null || preferences.isBlank() ? "" : "已知偏好：" + preferences + "。")
                 + "请根据管理员的要求搜索新闻，选最合适的一条生成 HTML，调用 news_save_pending_html 存为待确认，"
-                + "不要直接发布。";
+                + "不要直接发布。过程中不要向用户汇报步骤、工具调用或中间结果，"
+                + "只在全部完成后回复一句简短的完成语句，例如：已完成，1 条新闻已加入待确认。";
     }
 }

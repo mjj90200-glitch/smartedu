@@ -8,7 +8,7 @@
         </div>
         <div class="toolbar-right">
           <el-button type="primary" :loading="fetching || fetchActive" :disabled="fetchActive" @click="handleFetch">智能抓取</el-button>
-          <el-button @click="openChat">新增新闻</el-button>
+          <el-button @click="openComposer">新增新闻</el-button>
         </div>
       </div>
     </el-card>
@@ -94,21 +94,35 @@
       </div>
     </el-card>
 
-<el-drawer v-model="chatOpen" :title="chatTitle" size="480px" @closed="stopPolling">
-      <div class="chat-panel">
-        <div class="chat-log">
-          <div v-for="(msg, index) in messages" :key="index" :class="['chat-msg', msg.role]">
-            <span class="who">{{ msg.role === 'user' ? '你' : '小智' }}</span>
-            <p>{{ msg.text }}</p>
-          </div>
-          <p v-if="polling" class="polling">小智正在工作…</p>
-        </div>
-        <div class="chat-input">
-          <el-input v-model="message" type="textarea" :rows="3" placeholder="例如：帮我找一条 AI 教育新闻" @keyup.enter.exact.prevent="send" />
-          <el-button type="primary" :loading="sending" @click="send">发送</el-button>
-        </div>
+<el-card v-if="composerOpen" class="composer-card" shadow="never">
+      <div class="composer-head">
+        <span class="composer-title">告诉小智，你想抓什么样的新闻</span>
+        <el-button text size="small" :disabled="composerBusy" @click="closeComposer">收起</el-button>
       </div>
-    </el-drawer>
+      <div class="composer-row">
+        <el-input
+          ref="composerInput"
+          v-model="composerText"
+          type="textarea"
+          :rows="2"
+          resize="none"
+          :disabled="composerBusy"
+          placeholder="例如：帮我找几条 AI 教育新闻，要适合学生阅读"
+          @keyup.enter.exact.prevent="sendComposer"
+        />
+        <el-button type="primary" :loading="composerBusy" :disabled="!composerText.trim()" @click="sendComposer">
+          发送
+        </el-button>
+      </div>
+      <div v-if="composerBusy" class="composer-status">
+        <el-icon class="is-loading"><Loading /></el-icon>
+        小智正在找新闻…
+      </div>
+      <div v-else-if="composerResult" class="composer-result">
+        <span>{{ composerResult }}</span>
+        <el-button link type="primary" @click="viewPending">查看待确认</el-button>
+      </div>
+    </el-card>
 
     <el-drawer v-model="previewOpen" title="新闻预览" size="70%">
       <div class="preview-shell">
@@ -139,7 +153,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { newsStudioApi, type StudioNews } from '@/api/newsStudio'
 
@@ -167,14 +181,13 @@ const fetchStartedAt = ref(0)
 const seenFetchCalls = new Set<number>()
 const seenFetchResults = new Set<number>()
 let fetchTimer: number | null = null
-const chatOpen = ref(false)
-const chatTitle = ref('小智 · 新闻对话')
-const sessionId = ref<number | null>(null)
-const messages = ref<Array<{ role: 'user' | 'agent'; text: string }>>([])
-const message = ref('')
-const sending = ref(false)
-const polling = ref(false)
-let timer: number | null = null
+const composerOpen = ref(false)
+const composerText = ref('')
+const composerBusy = ref(false)
+const composerResult = ref('')
+const composerSessionId = ref<number | null>(null)
+const composerInput = ref<{ focus: () => void } | null>(null)
+let composerTimer: number | null = null
 
 const previewOpen = ref(false)
 const previewHtml = ref('')
@@ -281,56 +294,61 @@ const stopFetchPolling = () => {
   fetchTimer = null
 }
 
-const openChat = () => {
-  chatOpen.value = true
-  chatTitle.value = '小智 · 新增新闻'
-  sessionId.value = null
-  messages.value = []
+const openComposer = () => {
+  composerOpen.value = true
+  composerResult.value = ''
+  composerText.value = ''
+  nextTick(() => composerInput.value?.focus())
 }
 
-const send = async () => {
-  const text = message.value.trim()
-  if (!text || sending.value) return
-  messages.value.push({ role: 'user', text })
-  message.value = ''
-  sending.value = true
+const closeComposer = () => {
+  if (composerBusy.value) return
+  composerOpen.value = false
+}
+
+const sendComposer = async () => {
+  const text = composerText.value.trim()
+  if (!text || composerBusy.value) return
+  composerBusy.value = true
+  composerResult.value = ''
+  composerText.value = ''
   try {
     const res = await newsStudioApi.chat(text)
     if (res.code === 200) {
-      sessionId.value = res.data.sessionId
-      startPolling()
+      composerSessionId.value = res.data.sessionId
+      startComposerPolling()
+    } else {
+      composerBusy.value = false
     }
-  } finally {
-    sending.value = false
+  } catch {
+    composerBusy.value = false
   }
 }
 
-const startPolling = () => {
-  stopPolling()
-  polling.value = true
-  timer = window.setInterval(async () => {
-    if (!sessionId.value) return
+const startComposerPolling = () => {
+  stopComposerPolling()
+  composerTimer = window.setInterval(async () => {
+    if (!composerSessionId.value) return
     try {
-      const res = await newsStudioApi.events(sessionId.value)
-      if (res.code === 200) {
-        const agentTexts = res.data
-          .filter(e => e.type === 'assistant/message')
-          .map(e => extractText(e.payloadJson))
-          .filter(Boolean)
-        if (agentTexts.length) {
-          messages.value = messages.value.filter(m => m.role === 'user')
-          agentTexts.forEach(text => messages.value.push({ role: 'agent', text }))
-        }
-        const done = res.data.some(e => e.type === 'turn/end')
-        if (done) {
-          polling.value = false
-          if (timer) window.clearInterval(timer)
-          loadList()
-          loadStats()
-        }
-      }
+      const res = await newsStudioApi.events(composerSessionId.value)
+      if (res.code !== 200) return
+      if (!res.data.some(e => e.type === 'turn/end')) return
+      stopComposerPolling()
+      composerBusy.value = false
+      const texts = res.data
+        .filter(e => e.type === 'assistant/message')
+        .map(e => extractText(e.payloadJson))
+        .filter(Boolean)
+      composerResult.value = texts.length ? texts[texts.length - 1] : '已完成，新闻已保存为待确认。'
+      loadList()
+      loadStats()
     } catch { /* 继续轮询 */ }
   }, 3000)
+}
+
+const stopComposerPolling = () => {
+  if (composerTimer) window.clearInterval(composerTimer)
+  composerTimer = null
 }
 
 const extractText = (payload: string) => {
@@ -342,10 +360,10 @@ const extractText = (payload: string) => {
   } catch { return '' }
 }
 
-const stopPolling = () => {
-  polling.value = false
-  if (timer) window.clearInterval(timer)
-  timer = null
+const viewPending = () => {
+  statusFilter.value = 3
+  pageNum.value = 1
+  loadList()
 }
 
 const openPreview = async (row: StudioNews) => {
@@ -419,7 +437,7 @@ onMounted(() => {
   loadList()
   loadStats()
 })
-onBeforeUnmount(() => { stopPolling(); stopFetchPolling() })
+onBeforeUnmount(() => { stopComposerPolling(); stopFetchPolling() })
 </script>
 
 <style scoped>
@@ -454,14 +472,17 @@ onBeforeUnmount(() => { stopPolling(); stopFetchPolling() })
 .template-tag { color: var(--accent); font-size: 12px; border: 1px solid currentColor; padding: 0 6px; border-radius: 2px; }
 .fail-reason { color: #b23a2b; font-size: 12px; }
 .recommend-cell { display: flex; align-items: center; gap: 4px; }
-.chat-panel { display: flex; flex-direction: column; height: calc(100vh - 120px); }
-.chat-log { flex: 1; overflow: auto; padding-right: 6px; }
-.chat-msg { margin-bottom: 14px; }
-.chat-msg .who { font-size: 12px; color: var(--text-muted); }
-.chat-msg p { margin: 4px 0 0; padding: 10px 12px; background: #f5f7fa; line-height: 1.7; white-space: pre-wrap; border-radius: 6px; }
-.chat-msg.user p { background: #1f1d1a; color: #fff; }
-.polling { color: var(--accent); font-size: 13px; }
-.chat-input { display: flex; gap: 8px; align-items: flex-end; padding-top: 12px; border-top: 1px solid var(--line); }
+.composer-card {
+  flex-shrink: 0;
+  border-top: 3px solid var(--primary-color);
+  box-shadow: 0 -6px 20px rgba(30, 41, 59, .06);
+}
+.composer-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.composer-title { font-size: 14px; font-weight: 600; color: var(--text-strong); }
+.composer-row { display: flex; gap: 10px; align-items: flex-end; }
+.composer-row .el-textarea { flex: 1; }
+.composer-status { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 13px; color: var(--text-muted); }
+.composer-result { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 10px 12px; background: #f0f9eb; border-radius: 6px; color: #3f6212; font-size: 14px; }
 .preview-shell { background: #f5f7fa; padding: 18px; min-height: 100%; }
 .preview-toolbar { display: flex; justify-content: center; margin-bottom: 14px; }
 .preview-device { margin: 0 auto; background: #ffffff; box-shadow: 0 8px 24px rgba(0,0,0,.08); }
