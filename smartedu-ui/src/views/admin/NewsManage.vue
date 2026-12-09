@@ -183,6 +183,7 @@ const fetchDone = ref(0)
 const fetchPercent = ref(0)
 const fetchStatus = ref('')
 const fetchStartedAt = ref(0)
+const fetchSessionId = ref<number | null>(null)
 const seenFetchCalls = new Set<number>()
 const seenFetchResults = new Set<number>()
 let fetchTimer: number | null = null
@@ -245,6 +246,7 @@ const handleFetch = async () => {
       fetchPercent.value = 3
       fetchStatus.value = '正在从 IT之家 挑选新闻…'
       fetchStartedAt.value = Date.now()
+      fetchSessionId.value = res.data.sessionId
       seenFetchCalls.clear()
       seenFetchResults.clear()
       startFetchPolling(res.data.sessionId)
@@ -287,6 +289,10 @@ const startFetchPolling = (id: number) => {
 
 const finishFetch = (notify = true) => {
   stopFetchPolling()
+  if (fetchSessionId.value) {
+    newsStudioApi.cancelSession(fetchSessionId.value).catch(() => undefined)
+    fetchSessionId.value = null
+  }
   fetchActive.value = false
   fetchPercent.value = 100
   loadList()
@@ -375,6 +381,9 @@ const stopComposerPolling = () => {
 const finishComposer = (message: string) => {
   stopComposerPolling()
   stopComposerClock()
+  if (composerSessionId.value) {
+    newsStudioApi.cancelSession(composerSessionId.value).catch(() => undefined)
+  }
   composerBusy.value = false
   composerResult.value = message
   clearComposerTask()

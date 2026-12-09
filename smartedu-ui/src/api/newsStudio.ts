@@ -47,6 +47,7 @@ export const newsStudioApi = {
   fetch: (topic?: string, limit?: number) =>
     post<{ sessionId: number }>('/admin/news/ai/fetch', { topic, limit }),
   chat: (text: string) => post<{ sessionId: number }>('/admin/news/ai/chat', { text }),
+  cancelSession: (sessionId: number) => post<void>(`/admin/xiaozhi/sessions/${sessionId}/cancel`),
   events: (sessionId: number, after = 0) =>
     get<Array<{ seq: number; type: string; payloadJson: string }>>(
       `/admin/xiaozhi/sessions/${sessionId}/events`, { after })

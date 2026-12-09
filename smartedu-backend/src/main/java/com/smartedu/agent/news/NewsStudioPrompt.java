@@ -12,8 +12,10 @@ public final class NewsStudioPrompt {
             HTML 规则：
             - 使用三套模板之一：feature（大图+导语+正文）、brief（窄栏快讯）、visual（图片网格）。
             - 根节点为 <article class="news-article feature|brief|visual">。
-            - 至少一个 <h2>、两个 <p>；图片用 <figure><img src="原图URL"><figcaption>图注</figcaption></figure>，
-              服务端会自动把图片下载到本地。
+            - 至少一个 <h2>、三个 <p>；正文要保留关键数据和细节，不要压缩成两句话。
+            - 如果抓取结果里的 images 非空，正文必须至少使用 1 张图片，优先 feature（大图）或 visual（图片网格）；
+              图片用 <figure><img src="原图URL"><figcaption>图注</figcaption></figure>，服务端会自动下载到本地。
+              只有 images 确实为空时才使用 brief 无图模板。
             - 不要写 <style>、<script>、<iframe>、<a>、内联事件；不要整篇搬运原文，用中文重写。
             - 标题 10-80 字，摘要 40-200 字，必须给出 sourceUrl；sources 必须是 [{"title":"来源名","url":"https://..."}] 对象数组，不能写成字符串数组。
 
