@@ -8,7 +8,10 @@
         </div>
         <div class="toolbar-right">
           <el-button type="primary" :loading="fetching || fetchActive" :disabled="fetchActive" @click="handleFetch">智能抓取</el-button>
-          <el-button @click="openComposer">新增新闻</el-button>
+          <el-button :disabled="composerBusy" @click="openComposer">
+            <el-icon v-if="composerBusy" class="gear-icon"><Setting /></el-icon>
+            {{ composerBusy ? '小智处理中' : '新增新闻' }}
+          </el-button>
         </div>
       </div>
     </el-card>
@@ -110,13 +113,15 @@
           placeholder="例如：帮我找几条 AI 教育新闻，要适合学生阅读"
           @keyup.enter.exact.prevent="sendComposer"
         />
-        <el-button type="primary" :loading="composerBusy" :disabled="!composerText.trim()" @click="sendComposer">
-          发送
+        <el-button type="primary" :disabled="composerBusy || !composerText.trim()" @click="sendComposer">
+          <el-icon v-if="composerBusy" class="gear-icon"><Setting /></el-icon>
+          {{ composerBusy ? '处理中' : '发送' }}
         </el-button>
       </div>
       <div v-if="composerBusy" class="composer-status">
-        <el-icon class="is-loading"><Loading /></el-icon>
-        小智正在找新闻…
+        <el-icon class="gear-icon"><Setting /></el-icon>
+        <span>小智正在找新闻… 已等待 {{ composerElapsed }} 秒</span>
+        <span class="composer-hint">可以切换页面，任务会继续</span>
       </div>
       <div v-else-if="composerResult" class="composer-result">
         <span>{{ composerResult }}</span>
@@ -187,7 +192,12 @@ const composerBusy = ref(false)
 const composerResult = ref('')
 const composerSessionId = ref<number | null>(null)
 const composerInput = ref<{ focus: () => void } | null>(null)
+const composerStartedAt = ref(0)
+const composerElapsed = ref(0)
 let composerTimer: number | null = null
+let composerClock: number | null = null
+let composerFailures = 0
+const COMPOSER_TASK_KEY = 'smartedu_news_composer_task'
 
 const previewOpen = ref(false)
 const previewHtml = ref('')
@@ -312,10 +322,15 @@ const sendComposer = async () => {
   composerBusy.value = true
   composerResult.value = ''
   composerText.value = ''
+  composerFailures = 0
   try {
     const res = await newsStudioApi.chat(text)
     if (res.code === 200) {
       composerSessionId.value = res.data.sessionId
+      composerStartedAt.value = Date.now()
+      composerElapsed.value = 0
+      saveComposerTask()
+      startComposerClock()
       startComposerPolling()
     } else {
       composerBusy.value = false
@@ -329,26 +344,94 @@ const startComposerPolling = () => {
   stopComposerPolling()
   composerTimer = window.setInterval(async () => {
     if (!composerSessionId.value) return
+    if (Date.now() - composerStartedAt.value > 30 * 60 * 1000) {
+      finishComposer('任务等待超时，请刷新后重试。')
+      return
+    }
     try {
       const res = await newsStudioApi.events(composerSessionId.value)
       if (res.code !== 200) return
+      composerFailures = 0
       if (!res.data.some(e => e.type === 'turn/end')) return
-      stopComposerPolling()
-      composerBusy.value = false
       const texts = res.data
         .filter(e => e.type === 'assistant/message')
         .map(e => extractText(e.payloadJson))
         .filter(Boolean)
-      composerResult.value = texts.length ? texts[texts.length - 1] : '已完成，新闻已保存为待确认。'
-      loadList()
-      loadStats()
-    } catch { /* 继续轮询 */ }
+      finishComposer(texts.length ? texts[texts.length - 1] : '已完成，新闻已保存为待确认。')
+    } catch {
+      composerFailures += 1
+      if (composerFailures >= 20) {
+        finishComposer('任务已中断，请重新发起。')
+      }
+    }
   }, 3000)
 }
 
 const stopComposerPolling = () => {
   if (composerTimer) window.clearInterval(composerTimer)
   composerTimer = null
+}
+
+const finishComposer = (message: string) => {
+  stopComposerPolling()
+  stopComposerClock()
+  composerBusy.value = false
+  composerResult.value = message
+  clearComposerTask()
+  loadList()
+  loadStats()
+}
+
+const startComposerClock = () => {
+  stopComposerClock()
+  const tick = () => {
+    if (!composerStartedAt.value) return
+    composerElapsed.value = Math.max(0, Math.floor((Date.now() - composerStartedAt.value) / 1000))
+  }
+  tick()
+  composerClock = window.setInterval(tick, 1000)
+}
+
+const stopComposerClock = () => {
+  if (composerClock) window.clearInterval(composerClock)
+  composerClock = null
+}
+
+const saveComposerTask = () => {
+  if (!composerSessionId.value) return
+  localStorage.setItem(COMPOSER_TASK_KEY, JSON.stringify({
+    sessionId: composerSessionId.value,
+    startedAt: composerStartedAt.value
+  }))
+}
+
+const clearComposerTask = () => {
+  localStorage.removeItem(COMPOSER_TASK_KEY)
+  composerStartedAt.value = 0
+  composerElapsed.value = 0
+  stopComposerClock()
+}
+
+const restoreComposerTask = () => {
+  const raw = localStorage.getItem(COMPOSER_TASK_KEY)
+  if (!raw) return
+  try {
+    const task = JSON.parse(raw)
+    if (!task.sessionId || !task.startedAt || Date.now() - task.startedAt > 24 * 60 * 60 * 1000) {
+      clearComposerTask()
+      return
+    }
+    composerOpen.value = true
+    composerBusy.value = true
+    composerResult.value = ''
+    composerSessionId.value = task.sessionId
+    composerStartedAt.value = task.startedAt
+    composerFailures = 0
+    startComposerClock()
+    startComposerPolling()
+  } catch {
+    clearComposerTask()
+  }
 }
 
 const extractText = (payload: string) => {
@@ -436,8 +519,9 @@ const remove = async (row: StudioNews) => {
 onMounted(() => {
   loadList()
   loadStats()
+  restoreComposerTask()
 })
-onBeforeUnmount(() => { stopComposerPolling(); stopFetchPolling() })
+ onBeforeUnmount(() => { stopComposerPolling(); stopComposerClock(); stopFetchPolling() })
 </script>
 
 <style scoped>
@@ -482,6 +566,9 @@ onBeforeUnmount(() => { stopComposerPolling(); stopFetchPolling() })
 .composer-row { display: flex; gap: 10px; align-items: flex-end; }
 .composer-row .el-textarea { flex: 1; }
 .composer-status { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 13px; color: var(--text-muted); }
+.composer-hint { margin-left: auto; color: #9ca3af; font-size: 12px; }
+.gear-icon { margin-right: 2px; animation: composer-spin 1.6s linear infinite; }
+@keyframes composer-spin { to { transform: rotate(360deg); } }
 .composer-result { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 10px 12px; background: #f0f9eb; border-radius: 6px; color: #3f6212; font-size: 14px; }
 .preview-shell { background: #f5f7fa; padding: 18px; min-height: 100%; }
 .preview-toolbar { display: flex; justify-content: center; margin-bottom: 14px; }
