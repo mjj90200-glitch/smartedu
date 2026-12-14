@@ -81,9 +81,7 @@ public class NewsStudioService {
         news.setImageUrl(cover);
         news.setSources(writeJson(payload.sources()));
         if (!payload.sources().isEmpty()) {
-            String sourceName = payload.sources().get(0).title();
-            news.setSourceName(sourceName != null && sourceName.length() > 50
-                    ? sourceName.substring(0, 50) : sourceName);
+            news.setSourceName(sourceLabel(payload.sources().get(0)));
         }
         news.setConfidence(payload.confidence() == null ? null : BigDecimal.valueOf(payload.confidence()));
         news.setAgentRunId(sessionId);
@@ -251,6 +249,30 @@ public class NewsStudioService {
         failure.setCreateTime(LocalDateTime.now());
         failure.setUpdateTime(LocalDateTime.now());
         newsMapper.insert(failure);
+    }
+
+    private static String sourceLabel(NewsHtmlPayload.Source source) {
+        String title = source.title() == null ? "" : source.title().trim();
+        int colon = title.indexOf('：');
+        if (colon < 0) {
+            colon = title.indexOf(':');
+        }
+        if (colon > 0 && colon <= 20) {
+            return title.substring(0, colon);
+        }
+        try {
+            java.net.URI uri = java.net.URI.create(source.url());
+            String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase();
+            if (host.contains("ithome.com")) {
+                return "IT之家";
+            }
+            if (host.contains("abc.net.au")) {
+                return "ABC News";
+            }
+            return host.replace("www.", "");
+        } catch (Exception e) {
+            return title.length() > 50 ? title.substring(0, 50) : title;
+        }
     }
 
     private static String canonicalUrl(String url) {

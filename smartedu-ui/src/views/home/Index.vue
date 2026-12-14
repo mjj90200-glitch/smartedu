@@ -27,6 +27,8 @@
                     :src="getImageUrl(news.imageUrl)"
                     :alt="news.title"
                     class="carousel-image"
+                    referrerpolicy="no-referrer"
+                    loading="eager"
                     @error="(event) => handleImageError(event, news.id)"
                   />
                   <div class="image-overlay">
@@ -489,12 +491,10 @@ const loadDashboardPreview = async () => {
 
 // 图片加载失败时的备用渐变色
 const fallbackGradients = [
-  'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-  'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
-  'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
-  'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
-  'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
-  'linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)'
+  'linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%)',
+  'linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%)',
+  'linear-gradient(135deg, #f1f5f9 0%, #dbeafe 100%)',
+  'linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%)'
 ]
 
 // 格式化时间
@@ -988,11 +988,12 @@ onMounted(() => {
 
 /* ============ 科技资讯大屏 ============ */
 .tech-news-section {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 16px;
-  padding: 24px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 20px;
   margin: 20px;
-  box-shadow: 0 8px 32px rgba(102, 126, 234, 0.3);
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
 
   .section-header {
     display: flex;
@@ -1006,21 +1007,21 @@ onMounted(() => {
       gap: 12px;
 
       h2 {
-        font-size: 24px;
+        font-size: 20px;
         font-weight: 700;
-        color: #fff;
+        color: var(--text-strong);
         margin: 0;
       }
 
       .subtitle {
-        font-size: 14px;
-        color: rgba(255, 255, 255, 0.8);
-        margin-left: 8px;
+        font-size: 13px;
+        color: var(--text-muted);
+        margin-left: 4px;
       }
 
       .header-icon {
-        font-size: 28px;
-        color: #fff;
+        font-size: 22px;
+        color: var(--primary-color);
       }
     }
 
@@ -1029,17 +1030,17 @@ onMounted(() => {
       gap: 8px;
 
       .el-tag {
-        background: rgba(255, 255, 255, 0.15);
-        border-color: rgba(255, 255, 255, 0.3);
-        color: #fff;
+        background: #f8fafc;
+        border-color: var(--line);
+        color: var(--text-body);
       }
     }
   }
 
   .news-content {
     display: grid;
-    grid-template-columns: 70% 30%;
-    gap: 20px;
+    grid-template-columns: 68% 32%;
+    gap: 16px;
     min-height: 480px;
 
     @media (max-width: 992px) {
@@ -1051,7 +1052,8 @@ onMounted(() => {
   /* 左侧轮播图 */
   .carousel-wrapper {
     background: #fff;
-    border-radius: 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
     overflow: hidden;
 
     .carousel-item {
@@ -1062,14 +1064,16 @@ onMounted(() => {
 
       .carousel-image-wrapper {
         position: relative;
-        height: 260px;
+        height: 300px;
         overflow: hidden;
-        background: #f5f5f5;
+        background: #f1f5f9;
 
         .carousel-image {
+          display: block;
           width: 100%;
           height: 100%;
           object-fit: cover;
+          background: #f1f5f9;
           transition: transform 0.5s ease;
         }
 
@@ -1109,7 +1113,7 @@ onMounted(() => {
 
         .carousel-source {
           font-size: 12px;
-          color: #667eea;
+          color: var(--primary-color);
           font-weight: 600;
           margin-bottom: 8px;
         }
@@ -1161,8 +1165,9 @@ onMounted(() => {
 
   /* 右侧新闻列表 */
   .news-list-wrapper {
-    background: #fff;
-    border-radius: 12px;
+    background: #f8fafc;
+    border: 1px solid var(--line);
+    border-radius: 8px;
     padding: 16px;
     display: flex;
     flex-direction: column;
@@ -1173,7 +1178,7 @@ onMounted(() => {
       align-items: center;
       margin-bottom: 16px;
       padding-bottom: 12px;
-      border-bottom: 1px solid #eee;
+      border-bottom: 1px solid var(--line);
 
       h3 {
         font-size: 16px;
@@ -1212,7 +1217,7 @@ onMounted(() => {
           flex-shrink: 0;
 
           &.top-3 {
-            color: #f56c6c;
+            color: var(--primary-color);
             font-size: 16px;
             font-weight: 700;
           }
