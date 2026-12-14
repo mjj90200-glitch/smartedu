@@ -2,7 +2,7 @@ package com.smartedu.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.smartedu.agent.news.NewsFetchOrchestrator;
+import com.smartedu.agent.news.NewsFetchJobService;
 import com.smartedu.agent.news.NewsStudioPrompt;
 import com.smartedu.agent.news.NewsStudioService;
 import com.smartedu.common.result.PageResult;
@@ -40,16 +40,16 @@ public class NewsStudioController {
 
     private final NewsMapper newsMapper;
     private final NewsStudioService studioService;
-    private final NewsFetchOrchestrator orchestrator;
+    private final NewsFetchJobService fetchJobService;
     private final XiaozhiSessionService sessionService;
     private final NewsAgentPreferenceMapper preferenceMapper;
 
     public NewsStudioController(NewsMapper newsMapper, NewsStudioService studioService,
-                                NewsFetchOrchestrator orchestrator, XiaozhiSessionService sessionService,
+                                NewsFetchJobService fetchJobService, XiaozhiSessionService sessionService,
                                 NewsAgentPreferenceMapper preferenceMapper) {
         this.newsMapper = newsMapper;
         this.studioService = studioService;
-        this.orchestrator = orchestrator;
+        this.fetchJobService = fetchJobService;
         this.sessionService = sessionService;
         this.preferenceMapper = preferenceMapper;
     }
@@ -199,8 +199,21 @@ public class NewsStudioController {
     public Result<Map<String, Object>> fetch(@RequestBody(required = false) Map<String, Object> body) {
         String topic = body == null || body.get("topic") == null ? null : String.valueOf(body.get("topic"));
         Integer limit = body == null || !(body.get("limit") instanceof Number n) ? null : n.intValue();
-        Long sessionId = orchestrator.start(topic, currentUserId(), limit);
-        return Result.success(Map.of("sessionId", sessionId));
+        String jobId = fetchJobService.start(topic, currentUserId(), limit);
+        return Result.success(Map.of("jobId", jobId));
+    }
+
+    @GetMapping("/fetch-jobs/{id}")
+    @Operation(summary = "智能抓取任务进度")
+    public Result<NewsFetchJobService.Job> fetchJob(@PathVariable String id) {
+        return Result.success(fetchJobService.view(id));
+    }
+
+    @PostMapping("/fetch-jobs/{id}/cancel")
+    @Operation(summary = "取消智能抓取")
+    public Result<Void> cancelFetchJob(@PathVariable String id) {
+        fetchJobService.cancel(id);
+        return Result.success();
     }
 
     @PostMapping("/ai/chat")

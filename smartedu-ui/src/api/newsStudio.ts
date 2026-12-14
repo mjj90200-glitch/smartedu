@@ -23,6 +23,21 @@ export interface StudioStats {
   recommended: number
 }
 
+export interface FetchItem {
+  url: string
+  title: string
+  status: 'queued' | 'running' | 'published' | 'failed' | 'cancelled'
+  newsId?: number
+  error?: string
+}
+
+export interface FetchJob {
+  id: string
+  status: 'running' | 'done' | 'cancelled'
+  items: FetchItem[]
+  done: number
+}
+
 export interface StudioPreview {
   id: number
   title: string
@@ -51,7 +66,9 @@ export const newsStudioApi = {
   recommended: () => get<StudioNews[]>('/admin/news/recommended'),
   retry: (id: number) => post<{ sessionId: number }>(`/admin/news/${id}/retry`),
   fetch: (topic?: string, limit?: number) =>
-    post<{ sessionId: number }>('/admin/news/ai/fetch', { topic, limit }),
+    post<{ jobId: string }>('/admin/news/ai/fetch', { topic, limit }),
+  fetchJob: (id: string) => get<FetchJob>(`/admin/news/fetch-jobs/${id}`),
+  cancelFetchJob: (id: string) => post<void>(`/admin/news/fetch-jobs/${id}/cancel`),
   chat: (text: string) => post<{ sessionId: number }>('/admin/news/ai/chat', { text }),
   cancelSession: (sessionId: number) => post<void>(`/admin/xiaozhi/sessions/${sessionId}/cancel`),
   events: (sessionId: number, after = 0) =>

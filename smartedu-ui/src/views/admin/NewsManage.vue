@@ -22,8 +22,15 @@
         <span class="fetch-status">{{ fetchStatus }}</span>
       </div>
       <el-progress :percentage="fetchPercent" :show-text="false" :stroke-width="6" />
+      <div v-if="fetchItems.length" class="fetch-items">
+        <div v-for="item in fetchItems" :key="item.url" class="fetch-item">
+          <span class="fetch-item-title">{{ item.title || item.url }}</span>
+          <el-tag size="small" :type="fetchItemType(item.status)">{{ fetchItemLabel(item.status) }}</el-tag>
+          <span v-if="item.error" class="fetch-item-error">{{ item.error }}</span>
+        </div>
+      </div>
       <div class="fetch-meta">
-        <span>已发布 {{ fetchDone }} 条 · 完成后结果会直接出现在下方列表</span>
+        <span>已处理 {{ fetchDone }}/{{ fetchTotal }} 条 · 发布 {{ fetchPublished }} · 失败 {{ fetchFailed }}</span>
         <el-button link type="danger" size="small" @click="cancelFetch">取消抓取</el-button>
       </div>
     </el-card>
@@ -252,7 +259,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { newsStudioApi, type StudioNews } from '@/api/newsStudio'
+import { newsStudioApi, type FetchItem, type StudioNews } from '@/api/newsStudio'
 
 const list = ref<StudioNews[]>([])
 const total = ref(0)
@@ -272,13 +279,15 @@ const statCards = computed(() => [
 const fetching = ref(false)
 const fetchActive = ref(false)
 const fetchDone = ref(0)
+const fetchTotal = ref(0)
 const fetchPercent = ref(0)
 const fetchStatus = ref('')
-const fetchStartedAt = ref(0)
-const fetchSessionId = ref<number | null>(null)
-const seenFetchCalls = new Set<number>()
-const seenFetchResults = new Set<number>()
+const fetchJobId = ref<string | null>(null)
+const fetchItems = ref<FetchItem[]>([])
 let fetchTimer: number | null = null
+const FETCH_JOB_KEY = 'smartedu_news_fetch_job'
+const fetchPublished = computed(() => fetchItems.value.filter(item => item.status === 'published').length)
+const fetchFailed = computed(() => fetchItems.value.filter(item => item.status === 'failed').length)
 const composerOpen = ref(false)
 const composerText = ref('')
 const composerBusy = ref(false)
@@ -370,15 +379,11 @@ const cancelFetch = async () => {
   try {
     await ElMessageBox.confirm('确定取消这次抓取？已发布的不会回滚。', '取消抓取', { type: 'warning' })
   } catch { return }
-  if (fetchSessionId.value) {
-    await newsStudioApi.cancelSession(fetchSessionId.value).catch(() => undefined)
-    fetchSessionId.value = null
+  if (fetchJobId.value) {
+    await newsStudioApi.cancelFetchJob(fetchJobId.value).catch(() => undefined)
   }
-  stopFetchPolling()
-  fetchActive.value = false
+  finishFetch(false)
   ElMessage('已取消抓取')
-  loadList()
-  loadStats()
 }
 
 const handleFetch = async () => {
@@ -388,66 +393,58 @@ const handleFetch = async () => {
     const res = await newsStudioApi.fetch()
     if (res.code === 200) {
       fetchActive.value = true
+      fetchJobId.value = res.data.jobId
+      fetchItems.value = []
       fetchDone.value = 0
+      fetchTotal.value = 0
       fetchPercent.value = 3
       fetchStatus.value = '正在从 IT之家 挑选新闻…'
-      fetchStartedAt.value = Date.now()
-      fetchSessionId.value = res.data.sessionId
-      seenFetchCalls.clear()
-      seenFetchResults.clear()
-      startFetchPolling(res.data.sessionId)
+      localStorage.setItem(FETCH_JOB_KEY, res.data.jobId)
+      startFetchPolling(res.data.jobId)
     }
   } finally {
     fetching.value = false
   }
 }
 
-const startFetchPolling = (id: number) => {
+const startFetchPolling = (id: string) => {
   stopFetchPolling()
   fetchTimer = window.setInterval(async () => {
     try {
-      const res = await newsStudioApi.events(id)
-      if (res.code !== 200) return
-      for (const event of res.data) {
-        const payload = event.payloadJson || ''
-        if (event.type === 'tool/call' && payload.includes('news_save_published_html')
-            && !seenFetchCalls.has(event.seq)) {
-          seenFetchCalls.add(event.seq)
-          fetchPercent.value = Math.min(90, Math.round((seenFetchCalls.size / 10) * 100))
-          fetchStatus.value = '正在生成 HTML 并发布…'
-        }
-        if (event.type === 'tool/result' && payload.includes('"status":"published"')
-            && !payload.includes('"isError":true') && !seenFetchResults.has(event.seq)) {
-          seenFetchResults.add(event.seq)
-          fetchDone.value += 1
-          fetchStatus.value = `已发布 ${fetchDone.value} 条，继续处理…`
-        }
-      }
-      if (res.data.some(e => e.type === 'turn/end')) {
-        finishFetch()
-      } else if (Date.now() - fetchStartedAt.value > 20 * 60 * 1000) {
-        fetchStatus.value = '抓取超时，请稍后刷新列表查看结果'
+      const res = await newsStudioApi.fetchJob(id)
+      if (res.code !== 200) {
         finishFetch(false)
+        return
+      }
+      const job = res.data
+      fetchItems.value = job.items
+      fetchTotal.value = job.items.length
+      fetchDone.value = job.done
+      fetchPercent.value = job.items.length ? Math.round((job.done / job.items.length) * 100) : 0
+      const running = job.items.find(item => item.status === 'running')
+      fetchStatus.value = job.status === 'done'
+        ? '抓取完成'
+        : running ? `正在处理：${running.title}` : '正在抓取…'
+      if (job.status === 'done' || job.status === 'cancelled') {
+        finishFetch(job.status === 'done')
       }
     } catch { /* 继续轮询 */ }
-  }, 3000)
+  }, 2000)
 }
 
 const finishFetch = (notify = true) => {
   stopFetchPolling()
-  if (fetchSessionId.value) {
-    newsStudioApi.cancelSession(fetchSessionId.value).catch(() => undefined)
-    fetchSessionId.value = null
-  }
+  localStorage.removeItem(FETCH_JOB_KEY)
+  fetchJobId.value = null
   fetchActive.value = false
   fetchPercent.value = 100
   loadList()
   loadStats()
   if (!notify) return
-  if (fetchDone.value > 0) {
-    ElMessage.success(`抓取完成，已发布 ${fetchDone.value} 条`)
+  if (fetchPublished.value > 0) {
+    ElMessage.success(`抓取完成：发布 ${fetchPublished.value} 条，失败 ${fetchFailed.value} 条`)
   } else {
-    ElMessage.warning('抓取结束，但没有发布成功，请查看失败列表')
+    ElMessage.warning(`抓取结束，没有发布成功${fetchFailed.value ? `，失败 ${fetchFailed.value} 条` : ''}`)
   }
 }
 
@@ -455,6 +452,23 @@ const stopFetchPolling = () => {
   if (fetchTimer) window.clearInterval(fetchTimer)
   fetchTimer = null
 }
+
+const restoreFetchJob = () => {
+  const id = localStorage.getItem(FETCH_JOB_KEY)
+  if (!id) return
+  fetchJobId.value = id
+  fetchActive.value = true
+  fetchStatus.value = '正在恢复抓取任务…'
+  startFetchPolling(id)
+}
+
+const fetchItemLabel = (status: string) => ({
+  queued: '排队中', running: '抓取中', published: '已发布', failed: '失败', cancelled: '已取消'
+}[status] || status)
+
+const fetchItemType = (status: string): 'success' | 'warning' | 'danger' | 'info' => ({
+  queued: 'info', running: 'warning', published: 'success', failed: 'danger', cancelled: 'info'
+}[status] as 'success' | 'warning' | 'danger' | 'info' || 'info')
 
 const attachComposerTask = (sessionIdValue: number) => {
   composerOpen.value = true
@@ -788,6 +802,7 @@ onMounted(() => {
   loadList()
   loadStats()
   restoreComposerTask()
+  restoreFetchJob()
 })
  onBeforeUnmount(() => { stopComposerPolling(); stopComposerClock(); stopFetchPolling() })
 </script>
@@ -809,6 +824,10 @@ onMounted(() => {
 .fetch-title { font-size: 14px; font-weight: 600; color: var(--text-strong); }
 .fetch-status { font-size: 13px; color: var(--text-muted); }
 .fetch-meta { margin-top: 8px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--text-muted); }
+.fetch-items { max-height: 150px; overflow: auto; margin-top: 10px; border-top: 1px solid var(--line); }
+.fetch-item { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line-soft); font-size: 13px; }
+.fetch-item-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-body); }
+.fetch-item-error { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--danger-color); font-size: 12px; }
 .summary-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; flex-shrink: 0; }
 .summary-card { min-height: 96px; }
 .summary-label { font-size: 14px; color: var(--text-muted); margin-bottom: 14px; }
