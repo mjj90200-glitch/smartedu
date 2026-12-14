@@ -918,10 +918,17 @@ onMounted(() => {
 .fetch-item { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line-soft); font-size: 13px; }
 .fetch-item-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-body); }
 .fetch-item-error { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--danger-color); font-size: 12px; }
-.summary-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; flex-shrink: 0; }
-.summary-card { min-height: 96px; }
-.summary-label { font-size: 14px; color: var(--text-muted); margin-bottom: 14px; }
-.summary-value { font-size: 30px; line-height: 1.1; font-weight: 700; color: #111827; }
+.summary-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; flex-shrink: 0; }
+.summary-card { min-height: 0; }
+.summary-card :deep(.el-card__body) {
+  padding: 10px 14px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.summary-label { font-size: 12px; color: var(--text-muted); }
+.summary-value { font-size: 22px; line-height: 1.2; font-weight: 700; color: #111827; }
 .preference-form { display: flex; gap: 10px; margin-bottom: 10px; }
 .preference-hint { margin-top: 10px; font-size: 12px; color: var(--text-muted); }
 .batch-bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; margin-bottom: 10px; background: #f0f9eb; border: 1px solid #e1f3d8; border-radius: 6px; font-size: 13px; color: #3f6212; }
