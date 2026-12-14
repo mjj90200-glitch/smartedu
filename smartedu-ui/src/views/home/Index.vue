@@ -18,7 +18,7 @@
       <div class="news-content">
         <!-- 左侧轮播图 (70%) -->
         <div class="carousel-wrapper">
-          <el-carousel height="420px" v-if="carouselNews.length" indicator-position="outside">
+          <el-carousel height="500px" v-if="carouselNews.length" indicator-position="outside">
             <el-carousel-item v-for="news in carouselNews" :key="news.id">
               <div class="carousel-item" @click="handleNewsClick(news)">
                 <div class="carousel-image-wrapper" :style="news.imageUrl ? {} : { background: fallbackGradients[(news.id - 1) % fallbackGradients.length] }">
@@ -683,7 +683,9 @@ onMounted(() => {
 
 <style scoped lang="scss">
 .home-container {
-  padding: 0;
+  height: calc(100vh - var(--header-height));
+  overflow-y: auto;
+  padding: 0 0 24px;
   max-width: 1400px;
   margin: 0 auto;
 }
@@ -989,11 +991,11 @@ onMounted(() => {
 /* ============ 科技资讯大屏 ============ */
 .tech-news-section {
   background: #ffffff;
-  border: 1px solid var(--line);
+  border: 2px solid var(--primary-color);
   border-radius: 8px;
   padding: 20px;
   margin: 20px;
-  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 4px 18px rgba(37, 99, 235, 0.08);
 
   .section-header {
     display: flex;
@@ -1039,9 +1041,9 @@ onMounted(() => {
 
   .news-content {
     display: grid;
-    grid-template-columns: 68% 32%;
+    grid-template-columns: 72% 28%;
     gap: 16px;
-    min-height: 480px;
+    min-height: 540px;
 
     @media (max-width: 992px) {
       grid-template-columns: 1fr;
@@ -1057,14 +1059,15 @@ onMounted(() => {
     overflow: hidden;
 
     .carousel-item {
+      position: relative;
       height: 100%;
-      display: flex;
-      flex-direction: column;
       cursor: pointer;
+      overflow: hidden;
 
       .carousel-image-wrapper {
-        position: relative;
-        height: 300px;
+        position: absolute;
+        inset: 0;
+        height: 100%;
         overflow: hidden;
         background: #f1f5f9;
 
@@ -1106,23 +1109,26 @@ onMounted(() => {
       }
 
       .carousel-info {
-        flex: 1;
-        padding: 16px 20px;
-        display: flex;
-        flex-direction: column;
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 2;
+        padding: 70px 26px 20px;
+        background: linear-gradient(180deg, transparent 0%, rgba(8, 15, 30, 0.82) 62%, rgba(8, 15, 30, 0.94) 100%);
 
         .carousel-source {
           font-size: 12px;
-          color: var(--primary-color);
+          color: #93c5fd;
           font-weight: 600;
-          margin-bottom: 8px;
+          margin-bottom: 6px;
         }
 
         .carousel-title {
-          font-size: 18px;
-          font-weight: 600;
-          color: #1a1a1a;
-          margin-bottom: 8px;
+          font-size: 20px;
+          font-weight: 700;
+          color: #ffffff;
+          margin-bottom: 6px;
           line-height: 1.4;
           display: -webkit-box;
           -webkit-line-clamp: 2;
@@ -1131,25 +1137,24 @@ onMounted(() => {
         }
 
         .carousel-summary {
-          font-size: 14px;
-          color: #666;
+          font-size: 13px;
+          color: rgba(255, 255, 255, 0.82);
           line-height: 1.6;
           display: -webkit-box;
           -webkit-line-clamp: 2;
           -webkit-box-orient: vertical;
           overflow: hidden;
-          margin-bottom: 12px;
+          margin-bottom: 10px;
         }
 
         .carousel-meta {
-          margin-top: auto;
           display: flex;
           align-items: center;
           gap: 8px;
 
           .publish-time {
             font-size: 12px;
-            color: #999;
+            color: rgba(255, 255, 255, 0.65);
           }
         }
       }

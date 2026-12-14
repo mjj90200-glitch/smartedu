@@ -403,6 +403,8 @@ onMounted(() => {
 
 <style scoped lang="scss">
 .video-study-container {
+  height: calc(100vh - var(--header-height));
+  overflow-y: auto;
   padding: 20px;
   max-width: 1400px;
   margin: 0 auto;
