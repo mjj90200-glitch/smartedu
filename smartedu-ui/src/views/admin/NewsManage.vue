@@ -292,7 +292,7 @@ import { newsStudioApi, type FetchItem, type StudioNews } from '@/api/newsStudio
 const list = ref<StudioNews[]>([])
 const total = ref(0)
 const pageNum = ref(1)
-const pageSize = ref(10)
+const pageSize = ref(5)
 const keyword = ref('')
 const statusFilter = ref<number | undefined>(undefined)
 const loading = ref(false)
@@ -902,12 +902,14 @@ onMounted(() => {
   --accent: #a33a2b;
   background: var(--page-bg);
 }
+.news-studio { padding: 18px 24px; }
+.news-studio :deep(.toolbar-card > .el-card__body) { padding: 14px 18px; }
 .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.toolbar-left { display: flex; flex-direction: column; gap: 6px; }
+.toolbar-left { display: flex; flex-direction: column; gap: 4px; }
 .toolbar-right { display: flex; gap: 10px; flex-wrap: wrap; }
-.page-title { font-size: 20px; font-weight: 700; color: var(--text-strong); }
-.page-subtitle { font-size: 14px; color: var(--text-muted); }
-.filter-toolbar { justify-content: flex-start; flex-shrink: 0; padding-bottom: 12px; }
+.page-title { font-size: 18px; font-weight: 700; color: var(--text-strong); }
+.page-subtitle { font-size: 13px; color: var(--text-muted); }
+.filter-toolbar { justify-content: flex-start; flex-shrink: 0; padding-bottom: 8px; }
 .hint { margin-left: auto; color: var(--text-muted); font-size: 12px; }
 .fetch-card { flex-shrink: 0; }
 .fetch-row { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
@@ -933,6 +935,7 @@ onMounted(() => {
 .preference-hint { margin-top: 10px; font-size: 12px; color: var(--text-muted); }
 .batch-bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; margin-bottom: 10px; background: #f0f9eb; border: 1px solid #e1f3d8; border-radius: 6px; font-size: 13px; color: #3f6212; }
 .news-table { flex: 1; min-height: 0; }
+.news-table :deep(.el-card__body) { padding: 10px 12px 8px; }
 .news-table .table-fill { flex: 1; min-height: 0; }
 .news-table .pager { display: flex; justify-content: flex-end; padding-top: 12px; }
 .cover-thumb { width: 104px; height: 68px; background: #ece7dc; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 4px; }
