@@ -5,6 +5,8 @@ import com.smartedu.common.exception.BusinessException;
 import com.smartedu.entity.News;
 import com.smartedu.mapper.NewsMapper;
 import com.smartedu.service.XiaozhiSessionService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -22,6 +24,8 @@ import java.util.concurrent.Executors;
 @Service
 public class NewsFetchJobService {
 
+    private static final Logger log = LoggerFactory.getLogger(NewsFetchJobService.class);
+
     private static final int MAX_ITEMS = 10;
     private static final int DAILY_LIMIT = 20;
     private static final long SESSION_TIMEOUT_MS = 6 * 60 * 1000L;
@@ -31,6 +35,8 @@ public class NewsFetchJobService {
     private final XiaozhiSessionService sessionService;
     private final com.smartedu.agent.runtime.XiaozhiRuntime runtime;
     private final NewsStudioService studioService;
+    private final NewsPreferenceService preferenceService;
+    private final SearchClient searchClient;
 
     private final Map<String, Job> jobs = new ConcurrentHashMap<>();
     private final ExecutorService executor = Executors.newFixedThreadPool(2, runnable -> {
@@ -42,12 +48,16 @@ public class NewsFetchJobService {
     public NewsFetchJobService(IthomeFeedClient feedClient, NewsMapper newsMapper,
                                XiaozhiSessionService sessionService,
                                com.smartedu.agent.runtime.XiaozhiRuntime runtime,
-                               NewsStudioService studioService) {
+                               NewsStudioService studioService,
+                               NewsPreferenceService preferenceService,
+                               SearchClient searchClient) {
         this.feedClient = feedClient;
         this.newsMapper = newsMapper;
         this.sessionService = sessionService;
         this.runtime = runtime;
         this.studioService = studioService;
+        this.preferenceService = preferenceService;
+        this.searchClient = searchClient;
     }
 
     public static class Item {
@@ -81,7 +91,14 @@ public class NewsFetchJobService {
             throw new BusinessException(400, "今日 AI 新闻已达 20 条上限");
         }
         int size = limit == null ? MAX_ITEMS : Math.max(1, Math.min(MAX_ITEMS, limit));
-        List<IthomeFeedClient.SourceItem> candidates = feedClient.list(40);
+        String effectiveTopic = topic;
+        if (effectiveTopic == null || effectiveTopic.isBlank()) {
+            effectiveTopic = preferenceService.topics(adminId);
+            if (effectiveTopic.isBlank()) {
+                effectiveTopic = preferenceService.topics(null);
+            }
+        }
+        List<IthomeFeedClient.SourceItem> candidates = candidates(effectiveTopic);
         Job job = new Job();
         job.id = UUID.randomUUID().toString();
         for (IthomeFeedClient.SourceItem candidate : candidates) {
@@ -97,9 +114,30 @@ public class NewsFetchJobService {
         }
         jobs.put(job.id, job);
         for (Item item : job.items) {
-            executor.submit(() -> process(job, item, topic, adminId));
+            String finalTopic = effectiveTopic;
+            executor.submit(() -> process(job, item, finalTopic, adminId));
         }
         return job.id;
+    }
+
+    private List<IthomeFeedClient.SourceItem> candidates(String topic) {
+        if (topic != null && !topic.isBlank()) {
+            try {
+                var raw = searchClient.search(topic + " IT之家", 30);
+                log.info("偏好选稿 topic={} raw={}", topic, raw.size());
+                List<IthomeFeedClient.SourceItem> matched = raw.stream()
+                        .filter(result -> result.url().contains("ithome.com/") && result.url().endsWith(".htm"))
+                        .map(result -> new IthomeFeedClient.SourceItem(result.title(), result.url(), ""))
+                        .distinct()
+                        .toList();
+                if (!matched.isEmpty()) {
+                    return matched;
+                }
+            } catch (Exception e) {
+                log.warn("偏好搜索失败，回退 IT之家 最新列表: {}", e.getMessage());
+            }
+        }
+        return feedClient.list(40);
     }
 
     private void process(Job job, Item item, String topic, Long adminId) {

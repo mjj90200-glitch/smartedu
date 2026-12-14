@@ -136,6 +136,9 @@ logging:
 # 新闻 API 配置
 # ============================================================
 news:
+  auto-fetch:
+    enabled: true
+    cron: 0 0 12 * * ?
   legacy-fetch:
     enabled: false
   api:

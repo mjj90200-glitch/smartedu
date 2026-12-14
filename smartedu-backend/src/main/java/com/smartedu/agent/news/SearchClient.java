@@ -48,6 +48,8 @@ public class SearchClient {
             }
             return results;
         } catch (Exception e) {
+            org.slf4j.LoggerFactory.getLogger(SearchClient.class)
+                    .warn("SearXNG 搜索失败 url={}: {}", url, e.getMessage());
             throw new BusinessException(503, "搜索服务不可用：" + e.getMessage());
         }
     }

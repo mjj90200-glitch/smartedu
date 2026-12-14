@@ -52,6 +52,7 @@
         </el-select>
         <el-button @click="loadList">刷新</el-button>
         <el-button @click="openRecommend">推荐位管理</el-button>
+        <el-button @click="openPreferences">抓取偏好</el-button>
         <span class="hint">智能抓取单次最多 10 条，推荐位 6 条</span>
       </div>
       <div v-if="selectedIds.length" class="batch-bar">
@@ -190,6 +191,33 @@
       </el-table>
     </el-dialog>
 
+    <el-dialog v-model="preferenceOpen" title="抓取偏好" width="760px">
+      <el-alert v-if="autoFetch.enabled" type="success" :closable="false" show-icon
+                :title="`每天 12:00 自动抓取已开启${autoFetch.lastRun ? '，上次运行：' + autoFetch.lastRun : ''}`"
+                style="margin-bottom: 14px" />
+      <div class="preference-form">
+        <el-input v-model="preferenceForm.topic" placeholder="主题，例如：AI 教育 / 芯片 / 新能源" style="flex: 1" />
+        <el-input-number v-model="preferenceForm.weight" :min="0" :max="1" :step="0.1" :precision="2" />
+        <el-button type="primary" @click="savePreference">保存</el-button>
+      </div>
+      <el-input v-model="preferenceForm.note" placeholder="备注（可选），例如：明天多抓 AI" style="margin-bottom: 12px" />
+      <el-table :data="preferences" height="260" empty-text="还没有抓取偏好">
+        <el-table-column prop="topic" label="主题" min-width="180" show-overflow-tooltip />
+        <el-table-column prop="weight" label="权重" width="90" />
+        <el-table-column prop="note" label="备注" min-width="200" show-overflow-tooltip />
+        <el-table-column label="操作" width="80">
+          <template #default="{ row }">
+            <el-button link type="danger" size="small" @click="deletePreference(row.id)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <div class="preference-hint">智能抓取和每天 12:00 自动抓取都会参考这些主题。</div>
+      <template #footer>
+        <el-button @click="runAutoFetchNow">立即执行一次</el-button>
+        <el-button @click="preferenceOpen = false">关闭</el-button>
+      </template>
+    </el-dialog>
+
     <el-dialog v-model="editOpen" title="编辑新闻" width="1120px" top="4vh">
       <div class="edit-meta">
         <el-form label-width="64px" class="edit-fields">
@@ -304,6 +332,10 @@ const COMPOSER_TASK_KEY = 'smartedu_news_composer_task'
 const selectedIds = ref<number[]>([])
 const recommendOpen = ref(false)
 const recommendList = ref<StudioNews[]>([])
+const preferenceOpen = ref(false)
+const preferences = ref<Array<{ id: number; topic: string; weight: number; note?: string }>>([])
+const preferenceForm = reactive({ topic: '', weight: 0.5, note: '' })
+const autoFetch = reactive<{ enabled: boolean; cron: string; lastRun?: string }>({ enabled: false, cron: '' })
 const previewOpen = ref(false)
 const previewHtml = ref('')
 const previewTitle = ref('')
@@ -392,15 +424,7 @@ const handleFetch = async () => {
   try {
     const res = await newsStudioApi.fetch()
     if (res.code === 200) {
-      fetchActive.value = true
-      fetchJobId.value = res.data.jobId
-      fetchItems.value = []
-      fetchDone.value = 0
-      fetchTotal.value = 0
-      fetchPercent.value = 3
-      fetchStatus.value = '正在从 IT之家 挑选新闻…'
-      localStorage.setItem(FETCH_JOB_KEY, res.data.jobId)
-      startFetchPolling(res.data.jobId)
+      attachFetchJob(res.data.jobId)
     }
   } finally {
     fetching.value = false
@@ -764,6 +788,72 @@ const openRecommend = () => {
   loadRecommend()
 }
 
+const loadPreferences = async () => {
+  const res = await newsStudioApi.preferences()
+  if (res.code === 200) preferences.value = res.data
+}
+
+const loadAutoFetch = async () => {
+  const res = await newsStudioApi.autoFetchStatus()
+  if (res.code === 200) Object.assign(autoFetch, res.data)
+}
+
+const openPreferences = () => {
+  preferenceOpen.value = true
+  preferenceForm.topic = ''
+  preferenceForm.weight = 0.5
+  preferenceForm.note = ''
+  loadPreferences()
+  loadAutoFetch()
+}
+
+const savePreference = async () => {
+  if (!preferenceForm.topic.trim()) return
+  const res = await newsStudioApi.savePreference({
+    topic: preferenceForm.topic.trim(),
+    weight: preferenceForm.weight,
+    note: preferenceForm.note.trim() || undefined
+  })
+  if (res.code === 200) {
+    ElMessage.success('偏好已保存')
+    preferenceForm.topic = ''
+    preferenceForm.note = ''
+    loadPreferences()
+  }
+}
+
+const deletePreference = async (id: number) => {
+  try {
+    await ElMessageBox.confirm('删除这条抓取偏好？', '删除偏好', { type: 'warning' })
+  } catch { return }
+  await newsStudioApi.deletePreference(id)
+  loadPreferences()
+}
+
+const runAutoFetchNow = async () => {
+  try {
+    await ElMessageBox.confirm('立即执行一次自动抓取（最多 10 条），继续？', '立即执行', { type: 'warning' })
+  } catch { return }
+  const res = await newsStudioApi.runAutoFetch(10)
+  if (res.code === 200) {
+    preferenceOpen.value = false
+    attachFetchJob(res.data.jobId)
+    ElMessage.success('已开始抓取')
+  }
+}
+
+const attachFetchJob = (id: string) => {
+  fetchJobId.value = id
+  fetchActive.value = true
+  fetchItems.value = []
+  fetchDone.value = 0
+  fetchTotal.value = 0
+  fetchPercent.value = 3
+  fetchStatus.value = '正在从 IT之家 挑选新闻…'
+  localStorage.setItem(FETCH_JOB_KEY, id)
+  startFetchPolling(id)
+}
+
 const moveRecommendRow = async (row: StudioNews, delta: number) => {
   await newsStudioApi.moveRecommend(row.id, delta)
   loadRecommend()
@@ -832,6 +922,8 @@ onMounted(() => {
 .summary-card { min-height: 96px; }
 .summary-label { font-size: 14px; color: var(--text-muted); margin-bottom: 14px; }
 .summary-value { font-size: 30px; line-height: 1.1; font-weight: 700; color: #111827; }
+.preference-form { display: flex; gap: 10px; margin-bottom: 10px; }
+.preference-hint { margin-top: 10px; font-size: 12px; color: var(--text-muted); }
 .batch-bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; margin-bottom: 10px; background: #f0f9eb; border: 1px solid #e1f3d8; border-radius: 6px; font-size: 13px; color: #3f6212; }
 .news-table { flex: 1; min-height: 0; }
 .news-table .table-fill { flex: 1; min-height: 0; }

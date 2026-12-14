@@ -5,6 +5,8 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.smartedu.agent.news.NewsFetchJobService;
 import com.smartedu.agent.news.NewsStudioPrompt;
 import com.smartedu.agent.news.NewsStudioService;
+import com.smartedu.agent.news.NewsPreferenceService;
+import com.smartedu.task.NewsAutoFetchScheduler;
 import com.smartedu.common.result.PageResult;
 import com.smartedu.common.result.Result;
 import com.smartedu.entity.News;
@@ -43,15 +45,21 @@ public class NewsStudioController {
     private final NewsFetchJobService fetchJobService;
     private final XiaozhiSessionService sessionService;
     private final NewsAgentPreferenceMapper preferenceMapper;
+    private final NewsPreferenceService preferenceService;
+    private final NewsAutoFetchScheduler autoFetchScheduler;
 
     public NewsStudioController(NewsMapper newsMapper, NewsStudioService studioService,
                                 NewsFetchJobService fetchJobService, XiaozhiSessionService sessionService,
-                                NewsAgentPreferenceMapper preferenceMapper) {
+                                NewsAgentPreferenceMapper preferenceMapper,
+                                NewsPreferenceService preferenceService,
+                                NewsAutoFetchScheduler autoFetchScheduler) {
         this.newsMapper = newsMapper;
         this.studioService = studioService;
         this.fetchJobService = fetchJobService;
         this.sessionService = sessionService;
         this.preferenceMapper = preferenceMapper;
+        this.preferenceService = preferenceService;
+        this.autoFetchScheduler = autoFetchScheduler;
     }
 
     @GetMapping("/list")
@@ -192,6 +200,42 @@ public class NewsStudioController {
                         NewsStudioPrompt.SYSTEM));
         sessionService.sendMessage(created.sessionId(), NewsStudioPrompt.retry(news.getSourceUrl()));
         return Result.success(Map.of("sessionId", created.sessionId()));
+    }
+
+    @GetMapping("/preferences")
+    @Operation(summary = "抓取主题偏好列表")
+    public Result<List<NewsAgentPreference>> preferences() {
+        return Result.success(preferenceService.list(currentUserId()));
+    }
+
+    @PostMapping("/preferences")
+    @Operation(summary = "新增/更新抓取主题偏好")
+    public Result<NewsAgentPreference> savePreference(@RequestBody Map<String, Object> body) {
+        String topic = body.get("topic") == null ? null : String.valueOf(body.get("topic"));
+        Double weight = body.get("weight") instanceof Number number ? number.doubleValue() : null;
+        String note = body.get("note") == null ? null : String.valueOf(body.get("note"));
+        return Result.success(preferenceService.upsert(currentUserId(), topic, weight, note));
+    }
+
+    @DeleteMapping("/preferences/{id}")
+    @Operation(summary = "删除抓取主题偏好")
+    public Result<Void> deletePreference(@PathVariable Long id) {
+        preferenceService.delete(id, currentUserId());
+        return Result.success();
+    }
+
+    @GetMapping("/auto-fetch")
+    @Operation(summary = "每日自动抓取状态")
+    public Result<Map<String, Object>> autoFetchStatus() {
+        return Result.success(autoFetchScheduler.status());
+    }
+
+    @PostMapping("/auto-fetch/run")
+    @Operation(summary = "立即执行一次自动抓取（测试/补跑）")
+    public Result<Map<String, Object>> runAutoFetch(@RequestBody(required = false) Map<String, Object> body) {
+        Integer limit = body == null || !(body.get("limit") instanceof Number number) ? 10 : number.intValue();
+        String jobId = autoFetchScheduler.run(Math.max(1, Math.min(10, limit)));
+        return Result.success(Map.of("jobId", jobId));
     }
 
     @PostMapping("/ai/fetch")

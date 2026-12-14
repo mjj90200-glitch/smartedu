@@ -38,6 +38,21 @@ export interface FetchJob {
   done: number
 }
 
+export interface NewsPreference {
+  id: number
+  topic: string
+  weight: number
+  note?: string
+  updatedAt?: string
+}
+
+export interface AutoFetchStatus {
+  enabled: boolean
+  cron: string
+  lastRun?: string
+  lastJobId?: string
+}
+
 export interface StudioPreview {
   id: number
   title: string
@@ -68,6 +83,12 @@ export const newsStudioApi = {
   fetch: (topic?: string, limit?: number) =>
     post<{ jobId: string }>('/admin/news/ai/fetch', { topic, limit }),
   fetchJob: (id: string) => get<FetchJob>(`/admin/news/fetch-jobs/${id}`),
+  preferences: () => get<NewsPreference[]>('/admin/news/preferences'),
+  savePreference: (data: { topic: string; weight?: number; note?: string }) =>
+    post<NewsPreference>('/admin/news/preferences', data),
+  deletePreference: (id: number) => del<void>(`/admin/news/preferences/${id}`),
+  autoFetchStatus: () => get<AutoFetchStatus>('/admin/news/auto-fetch'),
+  runAutoFetch: (limit = 10) => post<{ jobId: string }>('/admin/news/auto-fetch/run', { limit }),
   cancelFetchJob: (id: string) => post<void>(`/admin/news/fetch-jobs/${id}/cancel`),
   chat: (text: string) => post<{ sessionId: number }>('/admin/news/ai/chat', { text }),
   cancelSession: (sessionId: number) => post<void>(`/admin/xiaozhi/sessions/${sessionId}/cancel`),
