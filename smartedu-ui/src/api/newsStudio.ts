@@ -37,7 +37,7 @@ export const newsStudioApi = {
     get<{ list: StudioNews[]; total: number }>('/admin/news/list', params),
   stats: () => get<StudioStats>('/admin/news/stats'),
   preview: (id: number) => get<StudioPreview>(`/admin/news/${id}/preview`),
-  edit: (id: number, data: { title: string; summary: string; html?: string }) =>
+  edit: (id: number, data: { title: string; summary: string; html?: string; template?: string }) =>
     put<void>(`/admin/news/${id}`, data),
   recommend: (id: number, recommended: boolean, order?: number) =>
     put<void>(`/admin/news/${id}/recommend`, { recommended, order }),

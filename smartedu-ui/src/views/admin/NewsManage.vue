@@ -183,15 +183,66 @@
       </el-table>
     </el-dialog>
 
-    <el-dialog v-model="editOpen" title="编辑新闻" width="760px">
-      <el-form label-width="80px">
-        <el-form-item label="标题"><el-input v-model="editForm.title" /></el-form-item>
-        <el-form-item label="摘要"><el-input v-model="editForm.summary" type="textarea" :rows="3" /></el-form-item>
-        <el-form-item label="HTML"><el-input v-model="editForm.html" type="textarea" :rows="14" /></el-form-item>
-      </el-form>
+    <el-dialog v-model="editOpen" title="编辑新闻" width="1120px" top="4vh">
+      <div class="edit-meta">
+        <el-form label-width="64px" class="edit-fields">
+          <el-form-item label="标题"><el-input v-model="editForm.title" /></el-form-item>
+          <el-form-item label="摘要"><el-input v-model="editForm.summary" type="textarea" :rows="2" /></el-form-item>
+        </el-form>
+        <div class="edit-controls">
+          <el-select v-model="editTemplate" style="width: 120px">
+            <el-option label="特写 feature" value="feature" />
+            <el-option label="快讯 brief" value="brief" />
+            <el-option label="视觉 visual" value="visual" />
+          </el-select>
+          <el-radio-group v-model="editTab" size="small" @change="switchEditTab">
+            <el-radio-button value="visual">可视化</el-radio-button>
+            <el-radio-button value="source">HTML 源码</el-radio-button>
+          </el-radio-group>
+        </div>
+      </div>
+
+      <div class="edit-workspace">
+        <div class="edit-left">
+          <template v-if="editTab === 'visual'">
+            <div v-for="(block, index) in editBlocks" :key="block.id" class="block-card">
+              <div class="block-head">
+                <span>{{ { heading: '小标题', paragraph: '段落', quote: '引用', image: '图片' }[block.type] }}</span>
+                <div>
+                  <el-button link size="small" @click="moveBlock(index, -1)">↑</el-button>
+                  <el-button link size="small" @click="moveBlock(index, 1)">↓</el-button>
+                  <el-button link size="small" type="danger" @click="removeBlock(index)">删除</el-button>
+                </div>
+              </div>
+              <el-input v-if="block.type === 'heading'" v-model="block.text" placeholder="小标题" />
+              <el-input v-else-if="block.type === 'image'" v-model="block.src" placeholder="图片地址，例如 /api/uploads/news/xxx.jpg" />
+              <el-input v-if="block.type === 'image'" v-model="block.caption" placeholder="图注" style="margin-top: 8px" />
+              <el-input v-else-if="block.type === 'paragraph' || block.type === 'quote'"
+                        v-model="block.text" type="textarea" :rows="3" :placeholder="block.type === 'quote' ? '引用内容' : '段落内容'" />
+            </div>
+            <el-dropdown @command="addBlock">
+              <el-button plain>+ 添加内容块</el-button>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item command="heading">小标题</el-dropdown-item>
+                  <el-dropdown-item command="paragraph">段落</el-dropdown-item>
+                  <el-dropdown-item command="quote">引用</el-dropdown-item>
+                  <el-dropdown-item command="image">图片</el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
+          </template>
+          <el-input v-else v-model="editForm.html" type="textarea" :rows="22" />
+        </div>
+        <div class="edit-right">
+          <div class="preview-label">实时预览</div>
+          <div class="edit-preview" v-html="editPreviewHtml"></div>
+        </div>
+      </div>
+
       <template #footer>
         <el-button @click="editOpen = false">取消</el-button>
-        <el-button @click="previewEdit">预览当前修改</el-button>
+        <el-button @click="previewEdit">全屏预览</el-button>
         <el-button type="primary" @click="saveEdit">保存</el-button>
       </template>
     </el-dialog>
@@ -250,6 +301,16 @@ const previewTitle = ref('')
 const previewSummary = ref('')
 const previewWidth = ref<'desktop' | 'mobile'>('desktop')
 const editOpen = ref(false)
+const editTab = ref<'visual' | 'source'>('visual')
+const editTemplate = ref('brief')
+const editBlocks = ref<Array<{
+  id: number
+  type: 'heading' | 'paragraph' | 'quote' | 'image'
+  text: string
+  src: string
+  caption: string
+}>>([])
+let blockSeq = 0
 const editForm = reactive({ id: 0, title: '', summary: '', html: '' })
 
 const asNews = (row: unknown) => row as StudioNews
@@ -569,6 +630,69 @@ const openPreview = async (row: StudioNews) => {
   }
 }
 
+const escapeHtml = (value: string) => value
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+
+const parseBlocks = (html: string) => {
+  const doc = new DOMParser().parseFromString(html || '', 'text/html')
+  const root = doc.querySelector('.news-article') || doc.body
+  const blocks: typeof editBlocks.value = []
+  root.childNodes.forEach(node => {
+    if (!(node instanceof HTMLElement)) return
+    const tag = node.tagName.toLowerCase()
+    if (tag === 'h2' || tag === 'h3') {
+      blocks.push({ id: ++blockSeq, type: 'heading', text: node.textContent || '', src: '', caption: '' })
+    } else if (tag === 'p') {
+      if ((node.textContent || '').trim()) blocks.push({ id: ++blockSeq, type: 'paragraph', text: node.textContent || '', src: '', caption: '' })
+    } else if (tag === 'blockquote') {
+      blocks.push({ id: ++blockSeq, type: 'quote', text: node.textContent || '', src: '', caption: '' })
+    } else if (tag === 'figure') {
+      blocks.push({ id: ++blockSeq, type: 'image', text: '',
+        src: node.querySelector('img')?.getAttribute('src') || '',
+        caption: node.querySelector('figcaption')?.textContent || '' })
+    }
+  })
+  return blocks
+}
+
+const serializeBlocks = () => {
+  const inner = editBlocks.value.map(block => {
+    switch (block.type) {
+      case 'heading': return `<h2>${escapeHtml(block.text)}</h2>`
+      case 'quote': return `<blockquote>${escapeHtml(block.text)}</blockquote>`
+      case 'image': return block.src.trim() ? `<figure><img src="${escapeHtml(block.src)}" alt="${escapeHtml(block.caption)}"><figcaption>${escapeHtml(block.caption)}</figcaption></figure>` : ''
+      default: return `<p>${escapeHtml(block.text)}</p>`
+    }
+  }).join('\n')
+  return `<article class="news-article ${editTemplate.value}">\n${inner}\n</article>`
+}
+
+const editPreviewHtml = computed(() => editTab.value === 'visual' ? serializeBlocks() : editForm.html)
+
+const switchEditTab = () => {
+  if (editTab.value === 'source') {
+    editForm.html = serializeBlocks()
+  } else {
+    editBlocks.value = parseBlocks(editForm.html)
+  }
+}
+
+const addBlock = (type: 'heading' | 'paragraph' | 'quote' | 'image') => {
+  editBlocks.value.push({ id: ++blockSeq, type, text: '', src: '', caption: '' })
+}
+
+const removeBlock = (index: number) => {
+  editBlocks.value.splice(index, 1)
+}
+
+const moveBlock = (index: number, delta: number) => {
+  const target = index + delta
+  if (target < 0 || target >= editBlocks.value.length) return
+  const [block] = editBlocks.value.splice(index, 1)
+  editBlocks.value.splice(target, 0, block)
+}
+
 const openEdit = async (row: StudioNews) => {
   const res = await newsStudioApi.preview(row.id)
   if (res.code === 200) {
@@ -576,6 +700,9 @@ const openEdit = async (row: StudioNews) => {
     editForm.title = res.data.title
     editForm.summary = res.data.summary
     editForm.html = res.data.html
+    editTemplate.value = res.data.template || 'brief'
+    editBlocks.value = parseBlocks(res.data.html)
+    editTab.value = 'visual'
     editOpen.value = true
   }
 }
@@ -583,13 +710,14 @@ const openEdit = async (row: StudioNews) => {
 const previewEdit = () => {
   previewTitle.value = editForm.title
   previewSummary.value = editForm.summary
-  previewHtml.value = editForm.html
+  previewHtml.value = editPreviewHtml.value
   previewOpen.value = true
 }
 
 const saveEdit = async () => {
   try {
-    await newsStudioApi.edit(editForm.id, { title: editForm.title, summary: editForm.summary, html: editForm.html })
+    const html = editTab.value === 'visual' ? serializeBlocks() : editForm.html
+    await newsStudioApi.edit(editForm.id, { title: editForm.title, summary: editForm.summary, html, template: editTemplate.value })
     ElMessage.success('已保存')
     editOpen.value = false
     loadList()
@@ -712,6 +840,16 @@ onMounted(() => {
 @keyframes composer-spin { to { transform: rotate(360deg); } }
 .composer-result { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 10px 12px; background: #f0f9eb; border-radius: 6px; color: #3f6212; font-size: 14px; }
 .preview-shell { background: #f5f7fa; padding: 18px; min-height: 100%; }
+.edit-meta { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 14px; }
+.edit-fields { flex: 1; }
+.edit-controls { display: flex; gap: 10px; align-items: center; padding-top: 4px; }
+.edit-workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.edit-left { max-height: 62vh; overflow: auto; padding-right: 6px; }
+.edit-right { background: #f5f7fa; border: 1px solid var(--line); border-radius: 6px; padding: 12px; max-height: 62vh; overflow: auto; }
+.preview-label { font-size: 13px; color: var(--text-muted); margin-bottom: 8px; }
+.edit-preview { background: #fff; border-radius: 4px; }
+.block-card { border: 1px solid var(--line); border-radius: 6px; padding: 10px; margin-bottom: 10px; background: #fff; }
+.block-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 13px; color: var(--text-muted); }
 .preview-head { max-width: 860px; margin: 0 auto 14px; padding: 16px 20px; background: #fff; border-radius: 8px; }
 .preview-head h3 { margin: 0 0 8px; font-size: 20px; color: var(--text-strong); }
 .preview-head p { margin: 0; color: var(--text-muted); font-size: 14px; line-height: 1.6; }

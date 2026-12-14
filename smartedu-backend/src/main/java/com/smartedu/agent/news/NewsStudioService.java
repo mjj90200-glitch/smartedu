@@ -164,12 +164,15 @@ public class NewsStudioService {
         newsMapper.updateById(news);
     }
 
-    public void edit(Long id, String title, String summary, String html) {
+    public void edit(Long id, String title, String summary, String html, String template) {
         News news = require(id);
         requireLength(title, 10, 80, "标题");
         requireLength(summary, 40, 200, "摘要");
         if (html != null && !html.isBlank()) {
             news.setContentHtml(sanitizer.sanitize(html));
+        }
+        if (template != null && !template.isBlank()) {
+            news.setTemplate(NewsTemplate.from(template).cssName());
         }
         news.setTitle(title.trim());
         news.setSummary(summary.trim());

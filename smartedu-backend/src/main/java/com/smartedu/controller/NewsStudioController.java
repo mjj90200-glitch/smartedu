@@ -102,7 +102,7 @@ public class NewsStudioController {
     @PutMapping("/{id}")
     @Operation(summary = "编辑标题/摘要/HTML")
     public Result<Void> edit(@PathVariable Long id, @RequestBody Map<String, String> body) {
-        studioService.edit(id, body.get("title"), body.get("summary"), body.get("html"));
+        studioService.edit(id, body.get("title"), body.get("summary"), body.get("html"), body.get("template"));
         return Result.success();
     }
 
