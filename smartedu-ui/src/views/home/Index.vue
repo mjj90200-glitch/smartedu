@@ -990,7 +990,7 @@ onMounted(() => {
 
 /* ============ 科技资讯大屏 ============ */
 .tech-news-section {
-  background: #ffffff;
+  background: #eaf2ff;
   border: 2px solid var(--primary-color);
   border-radius: 8px;
   padding: 20px;
@@ -1011,19 +1011,19 @@ onMounted(() => {
       h2 {
         font-size: 20px;
         font-weight: 700;
-        color: var(--text-strong);
+        color: #1d4ed8;
         margin: 0;
       }
 
       .subtitle {
         font-size: 13px;
-        color: var(--text-muted);
+        color: #2563eb;
         margin-left: 4px;
       }
 
       .header-icon {
         font-size: 22px;
-        color: var(--primary-color);
+        color: #1d4ed8;
       }
     }
 
@@ -1032,9 +1032,9 @@ onMounted(() => {
       gap: 8px;
 
       .el-tag {
-        background: #f8fafc;
-        border-color: var(--line);
-        color: var(--text-body);
+        background: #dbeafe;
+        border-color: #93c5fd;
+        color: #1d4ed8;
       }
     }
   }
@@ -1115,19 +1115,19 @@ onMounted(() => {
         bottom: 0;
         z-index: 2;
         padding: 70px 26px 20px;
-        background: linear-gradient(180deg, transparent 0%, rgba(8, 15, 30, 0.82) 62%, rgba(8, 15, 30, 0.94) 100%);
+        background: linear-gradient(180deg, transparent 0%, rgba(219, 234, 254, 0.86) 48%, #dbeafe 100%);
 
         .carousel-source {
           font-size: 12px;
-          color: #93c5fd;
-          font-weight: 600;
+          color: #1d4ed8;
+          font-weight: 700;
           margin-bottom: 6px;
         }
 
         .carousel-title {
           font-size: 20px;
           font-weight: 700;
-          color: #ffffff;
+          color: #1e3a8a;
           margin-bottom: 6px;
           line-height: 1.4;
           display: -webkit-box;
@@ -1138,7 +1138,7 @@ onMounted(() => {
 
         .carousel-summary {
           font-size: 13px;
-          color: rgba(255, 255, 255, 0.82);
+          color: #1e40af;
           line-height: 1.6;
           display: -webkit-box;
           -webkit-line-clamp: 2;
@@ -1154,7 +1154,7 @@ onMounted(() => {
 
           .publish-time {
             font-size: 12px;
-            color: rgba(255, 255, 255, 0.65);
+            color: #2563eb;
           }
         }
       }
