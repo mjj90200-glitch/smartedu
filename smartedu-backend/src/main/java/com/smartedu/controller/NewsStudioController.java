@@ -144,6 +144,56 @@ public class NewsStudioController {
         return Result.success();
     }
 
+    @GetMapping("/recommended")
+    @Operation(summary = "推荐位列表（最多 6 条）")
+    public Result<List<NewsStudioItemVO>> recommended() {
+        return Result.success(newsMapper.selectList(new LambdaQueryWrapper<News>()
+                        .eq(News::getStatus, 1)
+                        .eq(News::getIsRecommended, 1)
+                        .orderByAsc(News::getRecommendOrder)
+                        .orderByAsc(News::getId))
+                .stream().map(NewsStudioItemVO::from).toList());
+    }
+
+    @PostMapping("/batch")
+    @Operation(summary = "批量发布/下架/删除")
+    public Result<Map<String, Object>> batch(@RequestBody Map<String, Object> body) {
+        String action = String.valueOf(body.getOrDefault("action", ""));
+        List<Long> ids = ((List<?>) body.getOrDefault("ids", List.of())).stream()
+                .filter(Number.class::isInstance)
+                .map(item -> ((Number) item).longValue()).toList();
+        int success = 0;
+        int skipped = 0;
+        for (Long id : ids) {
+            try {
+                switch (action) {
+                    case "publish" -> studioService.publishPending(id);
+                    case "archive" -> studioService.archive(id);
+                    case "delete" -> newsMapper.deleteById(id);
+                    default -> throw new com.smartedu.common.exception.BusinessException(400, "不支持的操作");
+                }
+                success++;
+            } catch (RuntimeException e) {
+                skipped++;
+            }
+        }
+        return Result.success(Map.of("success", success, "skipped", skipped));
+    }
+
+    @PostMapping("/{id}/retry")
+    @Operation(summary = "重试失败的抓取")
+    public Result<Map<String, Object>> retry(@PathVariable Long id) {
+        News news = newsMapper.selectById(id);
+        if (news == null || news.getSourceUrl() == null || news.getSourceUrl().isBlank()) {
+            return Result.error("这条新闻没有可重试的来源");
+        }
+        XiaozhiSessionService.CreateSessionResult created = sessionService.createSession(
+                new XiaozhiSessionService.CreateSessionCommand("新闻重试", "chat", currentUserId(),
+                        NewsStudioPrompt.SYSTEM));
+        sessionService.sendMessage(created.sessionId(), NewsStudioPrompt.retry(news.getSourceUrl()));
+        return Result.success(Map.of("sessionId", created.sessionId()));
+    }
+
     @PostMapping("/ai/fetch")
     @Operation(summary = "智能抓取 10 条")
     public Result<Map<String, Object>> fetch(@RequestBody(required = false) Map<String, Object> body) {

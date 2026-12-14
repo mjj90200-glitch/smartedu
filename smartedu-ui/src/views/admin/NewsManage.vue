@@ -22,7 +22,10 @@
         <span class="fetch-status">{{ fetchStatus }}</span>
       </div>
       <el-progress :percentage="fetchPercent" :show-text="false" :stroke-width="6" />
-      <div class="fetch-meta">已发布 {{ fetchDone }} 条 · 完成后结果会直接出现在下方列表</div>
+      <div class="fetch-meta">
+        <span>已发布 {{ fetchDone }} 条 · 完成后结果会直接出现在下方列表</span>
+        <el-button link type="danger" size="small" @click="cancelFetch">取消抓取</el-button>
+      </div>
     </el-card>
 
     <div class="summary-row">
@@ -41,11 +44,21 @@
           <el-option label="失败" :value="0" />
         </el-select>
         <el-button @click="loadList">刷新</el-button>
+        <el-button @click="openRecommend">推荐位管理</el-button>
         <span class="hint">智能抓取单次最多 10 条，推荐位 6 条</span>
       </div>
+      <div v-if="selectedIds.length" class="batch-bar">
+        <span>已选 {{ selectedIds.length }} 条</span>
+        <el-button size="small" type="success" @click="batchAction('publish')">批量发布</el-button>
+        <el-button size="small" type="warning" @click="batchAction('archive')">批量下架</el-button>
+        <el-button size="small" type="danger" @click="batchAction('delete')">批量删除</el-button>
+        <el-button size="small" text @click="clearSelection">取消选择</el-button>
+      </div>
       <div class="table-fill">
-        <el-table :data="list" v-loading="loading" row-key="id" height="100%" empty-text="还没有小智产出的新闻">
-          <el-table-column label="封面" width="128">
+        <el-table :data="list" v-loading="loading" row-key="id" height="100%" empty-text="还没有小智产出的新闻"
+                  @selection-change="handleSelectionChange">
+          <el-table-column type="selection" width="44" />
+          <el-table-column label="封面" width="100">
             <template #default="{ row }">
               <div class="cover-thumb">
                 <img v-if="row.imageUrl" :src="row.imageUrl" :alt="row.title" @error="onImageError($event)" />
@@ -53,7 +66,7 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column label="标题" min-width="320">
+          <el-table-column label="标题" min-width="240">
             <template #default="{ row }">
               <div class="title-cell">
                 <strong>{{ row.title }}</strong>
@@ -65,7 +78,7 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column label="推荐" width="120">
+          <el-table-column label="推荐" width="110">
             <template #default="{ row }">
               <div class="recommend-cell">
                 <el-switch :model-value="row.isRecommended === 1" :disabled="row.status !== 1"
@@ -77,14 +90,21 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column label="时间" width="150">
+          <el-table-column label="来源" width="100" show-overflow-tooltip>
+            <template #default="{ row }">{{ row.sourceName || '—' }}</template>
+          </el-table-column>
+          <el-table-column label="置信度" width="80">
+            <template #default="{ row }">{{ row.confidence ? Math.round(row.confidence * 100) + '%' : '—' }}</template>
+          </el-table-column>
+          <el-table-column label="时间" width="145">
             <template #default="{ row }">{{ formatTime(row.publishTime) }}</template>
           </el-table-column>
-          <el-table-column label="操作" width="280" fixed="right">
+          <el-table-column label="操作" width="250" fixed="right">
             <template #default="{ row }">
               <el-button link type="primary" size="small" @click="openPreview(asNews(row))">预览</el-button>
               <el-button link size="small" @click="openEdit(asNews(row))">编辑</el-button>
               <el-button v-if="row.status === 3" link type="success" size="small" @click="publish(asNews(row))">发布</el-button>
+              <el-button v-if="row.status === 0" link type="primary" size="small" @click="retry(asNews(row))">重试</el-button>
               <el-button link type="warning" size="small" @click="archive(asNews(row))">下架</el-button>
               <el-button link type="danger" size="small" @click="remove(asNews(row))">删除</el-button>
             </template>
@@ -131,6 +151,10 @@
 
     <el-drawer v-model="previewOpen" title="新闻预览" size="70%">
       <div class="preview-shell">
+        <div class="preview-head">
+          <h3>{{ previewTitle }}</h3>
+          <p>{{ previewSummary }}</p>
+        </div>
         <div class="preview-toolbar">
           <el-radio-group v-model="previewWidth" size="small">
             <el-radio-button value="desktop">桌面</el-radio-button>
@@ -143,6 +167,22 @@
       </div>
     </el-drawer>
 
+    <el-dialog v-model="recommendOpen" title="推荐位管理（最多 6 条）" width="820px">
+      <el-table :data="recommendList" empty-text="推荐位还是空的" height="420">
+        <el-table-column type="index" label="#" width="46" />
+        <el-table-column prop="title" label="标题" min-width="280" show-overflow-tooltip />
+        <el-table-column prop="sourceName" label="来源" width="150" show-overflow-tooltip />
+        <el-table-column label="操作" width="220">
+          <template #default="{ row }">
+            <el-button link size="small" @click="moveRecommendRow(asNews(row), -1)">上移</el-button>
+            <el-button link size="small" @click="moveRecommendRow(asNews(row), 1)">下移</el-button>
+            <el-button link size="small" type="primary" @click="openPreview(asNews(row))">预览</el-button>
+            <el-button link size="small" type="danger" @click="toggleRecommend(asNews(row), false)">移出</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </el-dialog>
+
     <el-dialog v-model="editOpen" title="编辑新闻" width="760px">
       <el-form label-width="80px">
         <el-form-item label="标题"><el-input v-model="editForm.title" /></el-form-item>
@@ -151,6 +191,7 @@
       </el-form>
       <template #footer>
         <el-button @click="editOpen = false">取消</el-button>
+        <el-button @click="previewEdit">预览当前修改</el-button>
         <el-button type="primary" @click="saveEdit">保存</el-button>
       </template>
     </el-dialog>
@@ -200,8 +241,13 @@ let composerClock: number | null = null
 let composerFailures = 0
 const COMPOSER_TASK_KEY = 'smartedu_news_composer_task'
 
+const selectedIds = ref<number[]>([])
+const recommendOpen = ref(false)
+const recommendList = ref<StudioNews[]>([])
 const previewOpen = ref(false)
 const previewHtml = ref('')
+const previewTitle = ref('')
+const previewSummary = ref('')
 const previewWidth = ref<'desktop' | 'mobile'>('desktop')
 const editOpen = ref(false)
 const editForm = reactive({ id: 0, title: '', summary: '', html: '' })
@@ -229,10 +275,49 @@ const loadList = async () => {
     if (res.code === 200) {
       list.value = res.data.list
       total.value = res.data.total
+      selectedIds.value = []
     }
   } finally {
     loading.value = false
   }
+}
+
+const handleSelectionChange = (rows: StudioNews[]) => {
+  selectedIds.value = rows.map(row => row.id)
+}
+
+const clearSelection = () => {
+  selectedIds.value = []
+}
+
+const batchAction = async (action: 'publish' | 'archive' | 'delete') => {
+  if (!selectedIds.value.length) return
+  const label = { publish: '发布', archive: '下架', delete: '删除' }[action]
+  try {
+    await ElMessageBox.confirm(`确定批量${label} ${selectedIds.value.length} 条新闻？`, `批量${label}`, { type: 'warning' })
+  } catch { return }
+  const res = await newsStudioApi.batch(action, selectedIds.value)
+  if (res.code === 200) {
+    ElMessage.success(`成功 ${res.data.success} 条，跳过 ${res.data.skipped} 条`)
+    loadList()
+    loadStats()
+    if (recommendOpen.value) loadRecommend()
+  }
+}
+
+const cancelFetch = async () => {
+  try {
+    await ElMessageBox.confirm('确定取消这次抓取？已发布的不会回滚。', '取消抓取', { type: 'warning' })
+  } catch { return }
+  if (fetchSessionId.value) {
+    await newsStudioApi.cancelSession(fetchSessionId.value).catch(() => undefined)
+    fetchSessionId.value = null
+  }
+  stopFetchPolling()
+  fetchActive.value = false
+  ElMessage('已取消抓取')
+  loadList()
+  loadStats()
 }
 
 const handleFetch = async () => {
@@ -310,6 +395,27 @@ const stopFetchPolling = () => {
   fetchTimer = null
 }
 
+const attachComposerTask = (sessionIdValue: number) => {
+  composerOpen.value = true
+  composerBusy.value = true
+  composerResult.value = ''
+  composerSessionId.value = sessionIdValue
+  composerStartedAt.value = Date.now()
+  composerElapsed.value = 0
+  composerFailures = 0
+  saveComposerTask()
+  startComposerClock()
+  startComposerPolling()
+}
+
+const retry = async (row: StudioNews) => {
+  const res = await newsStudioApi.retry(row.id)
+  if (res.code === 200) {
+    attachComposerTask(res.data.sessionId)
+    ElMessage.success('已开始重试')
+  }
+}
+
 const openComposer = () => {
   composerOpen.value = true
   composerResult.value = ''
@@ -332,12 +438,7 @@ const sendComposer = async () => {
   try {
     const res = await newsStudioApi.chat(text)
     if (res.code === 200) {
-      composerSessionId.value = res.data.sessionId
-      composerStartedAt.value = Date.now()
-      composerElapsed.value = 0
-      saveComposerTask()
-      startComposerClock()
-      startComposerPolling()
+      attachComposerTask(res.data.sessionId)
     } else {
       composerBusy.value = false
     }
@@ -462,6 +563,8 @@ const openPreview = async (row: StudioNews) => {
   const res = await newsStudioApi.preview(row.id)
   if (res.code === 200) {
     previewHtml.value = res.data.html
+    previewTitle.value = res.data.title
+    previewSummary.value = res.data.summary
     previewOpen.value = true
   }
 }
@@ -475,6 +578,13 @@ const openEdit = async (row: StudioNews) => {
     editForm.html = res.data.html
     editOpen.value = true
   }
+}
+
+const previewEdit = () => {
+  previewTitle.value = editForm.title
+  previewSummary.value = editForm.summary
+  previewHtml.value = editForm.html
+  previewOpen.value = true
 }
 
 const saveEdit = async () => {
@@ -492,15 +602,36 @@ const toggleRecommend = async (row: StudioNews, value: boolean) => {
     ElMessage.success(value ? '已加入推荐位' : '已移出推荐位')
     loadList()
     loadStats()
+    if (recommendOpen.value) loadRecommend()
   } catch { /* 拦截器提示 */ }
 }
 
 const moveRecommend = async (row: StudioNews, delta: number) => {
   await newsStudioApi.moveRecommend(row.id, delta)
   loadList()
+  if (recommendOpen.value) loadRecommend()
+}
+
+const loadRecommend = async () => {
+  const res = await newsStudioApi.recommended()
+  if (res.code === 200) recommendList.value = res.data
+}
+
+const openRecommend = () => {
+  recommendOpen.value = true
+  loadRecommend()
+}
+
+const moveRecommendRow = async (row: StudioNews, delta: number) => {
+  await newsStudioApi.moveRecommend(row.id, delta)
+  loadRecommend()
+  loadList()
 }
 
 const publish = async (row: StudioNews) => {
+  try {
+    await ElMessageBox.confirm('发布后会立即出现在公开端，确定？', '发布新闻', { type: 'warning' })
+  } catch { return }
   await newsStudioApi.publish(row.id)
   ElMessage.success('已发布')
   loadList()
@@ -549,11 +680,12 @@ onMounted(() => {
 .fetch-row { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
 .fetch-title { font-size: 14px; font-weight: 600; color: var(--text-strong); }
 .fetch-status { font-size: 13px; color: var(--text-muted); }
-.fetch-meta { margin-top: 8px; font-size: 12px; color: var(--text-muted); }
+.fetch-meta { margin-top: 8px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--text-muted); }
 .summary-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; flex-shrink: 0; }
 .summary-card { min-height: 96px; }
 .summary-label { font-size: 14px; color: var(--text-muted); margin-bottom: 14px; }
 .summary-value { font-size: 30px; line-height: 1.1; font-weight: 700; color: #111827; }
+.batch-bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; margin-bottom: 10px; background: #f0f9eb; border: 1px solid #e1f3d8; border-radius: 6px; font-size: 13px; color: #3f6212; }
 .news-table { flex: 1; min-height: 0; }
 .news-table .table-fill { flex: 1; min-height: 0; }
 .news-table .pager { display: flex; justify-content: flex-end; padding-top: 12px; }
@@ -580,6 +712,9 @@ onMounted(() => {
 @keyframes composer-spin { to { transform: rotate(360deg); } }
 .composer-result { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 10px 12px; background: #f0f9eb; border-radius: 6px; color: #3f6212; font-size: 14px; }
 .preview-shell { background: #f5f7fa; padding: 18px; min-height: 100%; }
+.preview-head { max-width: 860px; margin: 0 auto 14px; padding: 16px 20px; background: #fff; border-radius: 8px; }
+.preview-head h3 { margin: 0 0 8px; font-size: 20px; color: var(--text-strong); }
+.preview-head p { margin: 0; color: var(--text-muted); font-size: 14px; line-height: 1.6; }
 .preview-toolbar { display: flex; justify-content: center; margin-bottom: 14px; }
 .preview-device { margin: 0 auto; background: #ffffff; box-shadow: 0 8px 24px rgba(0,0,0,.08); }
 .preview-device.desktop { width: 100%; max-width: 860px; }

@@ -37,6 +37,12 @@ public final class NewsStudioPrompt {
                 + "单条失败就跳过并继续，最后汇报发布了几条。";
     }
 
+    public static String retry(String sourceUrl) {
+        return "重新抓取并生成这条新闻：" + sourceUrl
+                + "。使用抓取结果里的图片，正文至少 3 段，生成 HTML 后调用 news_save_pending_html 存为待确认。"
+                + "过程不要汇报步骤，完成后只回复一句结果。";
+    }
+
     public static String chat(String preferences) {
         return (preferences == null || preferences.isBlank() ? "" : "已知偏好：" + preferences + "。")
                 + "请根据管理员的要求搜索新闻，选最合适的一条生成 HTML，调用 news_save_pending_html 存为待确认，"

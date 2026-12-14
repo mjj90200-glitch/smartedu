@@ -80,6 +80,11 @@ public class NewsStudioService {
         news.setTemplate(NewsTemplate.from(payload.template()).cssName());
         news.setImageUrl(cover);
         news.setSources(writeJson(payload.sources()));
+        if (!payload.sources().isEmpty()) {
+            String sourceName = payload.sources().get(0).title();
+            news.setSourceName(sourceName != null && sourceName.length() > 50
+                    ? sourceName.substring(0, 50) : sourceName);
+        }
         news.setConfidence(payload.confidence() == null ? null : BigDecimal.valueOf(payload.confidence()));
         news.setAgentRunId(sessionId);
         news.setFailReason(null);

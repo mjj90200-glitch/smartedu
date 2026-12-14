@@ -10,6 +10,8 @@ export interface StudioNews {
   recommendOrder: number
   imageUrl: string
   sourceUrl: string
+  sourceName?: string
+  confidence?: number
   failReason?: string
   publishTime?: string
 }
@@ -44,6 +46,10 @@ export const newsStudioApi = {
     post<void>(`/admin/news/${id}/recommend/move`, { delta }),
   archive: (id: number) => post<void>(`/admin/news/${id}/archive`),
   remove: (id: number) => del<void>(`/admin/news/${id}`),
+  batch: (action: 'publish' | 'archive' | 'delete', ids: number[]) =>
+    post<{ success: number; skipped: number }>('/admin/news/batch', { action, ids }),
+  recommended: () => get<StudioNews[]>('/admin/news/recommended'),
+  retry: (id: number) => post<{ sessionId: number }>(`/admin/news/${id}/retry`),
   fetch: (topic?: string, limit?: number) =>
     post<{ sessionId: number }>('/admin/news/ai/fetch', { topic, limit }),
   chat: (text: string) => post<{ sessionId: number }>('/admin/news/ai/chat', { text }),
