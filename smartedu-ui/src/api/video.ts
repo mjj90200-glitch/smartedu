@@ -1,4 +1,4 @@
-import request from '@/utils/request'
+import request, { postFile } from '@/utils/request'
 
 /**
  * 获取首页视频（6个）
@@ -60,4 +60,33 @@ export function deleteVideo(id: number) {
     url: `/video/${id}`,
     method: 'delete'
   })
+}
+// ==================== 课程视频学习 ====================
+export function getCourseVideos(courseId: number) {
+  return request.get('/video/course/' + courseId)
+}
+
+export function uploadCourseVideo(formData: FormData) {
+  return postFile('/video/course/upload', formData, { timeout: 600000 })
+}
+
+export function saveVideoProgress(data: {
+  videoId: number
+  positionSeconds: number
+  durationSeconds: number
+  completed?: boolean
+}) {
+  return request.post('/video/progress', data)
+}
+
+export function getContinueLearning() {
+  return request.get('/video/continue')
+}
+
+export function deleteCourseVideo(id: number) {
+  return request.delete(`/video/course-video/${id}`)
+}
+
+export function getVideoDetail(id: number) {
+  return request.get(`/video/${id}`)
 }

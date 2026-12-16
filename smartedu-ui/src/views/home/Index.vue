@@ -636,9 +636,7 @@ const loadHomeVideos = async () => {
 
 // 打开视频
 const openVideo = (video: VideoItem) => {
-  if (video.videoUrl) {
-    window.open(video.videoUrl, '_blank', 'noopener,noreferrer')
-  }
+  router.push({ path: '/video-study/list', query: { video: video.id } })
 }
 
 // 获取视频封面完整 URL

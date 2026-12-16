@@ -98,6 +98,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '作业管理', icon: 'Document' }
       },
       {
+        path: 'videos',
+        name: 'TeacherVideos',
+        component: () => import('@/views/teacher/VideoManage.vue'),
+        meta: { title: '视频管理', icon: 'VideoPlay' }
+      },
+      {
         path: 'assistant',
         name: 'TeacherAssistant',
         component: () => import('@/views/shared/SmartAssistant.vue'),

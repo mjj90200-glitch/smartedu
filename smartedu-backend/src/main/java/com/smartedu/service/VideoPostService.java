@@ -194,6 +194,8 @@ public class VideoPostService {
         vo.setRejectReason(video.getRejectReason());
         vo.setViewCount(video.getViewCount());
         vo.setCollectionCount(video.getCollectionCount());
+        vo.setCourseId(video.getCourseId());
+        vo.setDurationSeconds(video.getDurationSeconds());
 
         // 设置用户名（从Mapper查询的join结果）
         // 注意：需要在entity中添加@TableField(exist=false)的userName字段，或使用Map

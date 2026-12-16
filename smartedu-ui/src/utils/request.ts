@@ -105,9 +105,11 @@ export function del<T = any>(url: string, params?: any): Promise<ApiResponse<T>>
 }
 
 // 文件上传专用方法（使用 FormData）
-export function postFile<T = any>(url: string, formData: FormData): Promise<ApiResponse<T>> {
+export function postFile<T = any>(url: string, formData: FormData, config: AxiosRequestConfig = {}): Promise<ApiResponse<T>> {
   return service.post(url, formData, {
+    ...config,
     headers: {
+      ...(config.headers || {}),
       'Content-Type': 'multipart/form-data'
     }
   }) as unknown as Promise<ApiResponse<T>>

@@ -49,4 +49,19 @@ public class VideoPostVO {
 
     @Schema(description = "创建时间")
     private String createdAt;
+
+    @Schema(description = "所属课程")
+    private Long courseId;
+
+    @Schema(description = "课程名")
+    private String courseName;
+
+    @Schema(description = "视频时长（秒）")
+    private Integer durationSeconds;
+
+    @Schema(description = "上次播放位置")
+    private Integer positionSeconds;
+
+    @Schema(description = "是否看完")
+    private Boolean completed;
 }

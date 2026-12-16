@@ -403,6 +403,8 @@ CREATE TABLE IF NOT EXISTS `video_post` (
   `title` varchar(200) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '视频标题',
   `cover_url` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '封面图 URL',
   `video_url` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '视频链接',
+  `course_id` bigint DEFAULT NULL COMMENT '所属课程',
+  `duration_seconds` int DEFAULT NULL COMMENT '视频时长（秒）',
   `description` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '视频简介',
   `status` tinyint DEFAULT '0' COMMENT '状态',
   `reject_reason` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '拒绝理由',
@@ -496,3 +498,16 @@ CREATE TABLE IF NOT EXISTS `news_agent_preferences` (
   PRIMARY KEY (`id`),
   KEY `idx_news_pref_admin` (`admin_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='小智新闻偏好';
+
+CREATE TABLE IF NOT EXISTS `video_progress` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `user_id` bigint NOT NULL,
+  `video_id` bigint NOT NULL,
+  `position_seconds` int DEFAULT '0',
+  `duration_seconds` int DEFAULT '0',
+  `completed` tinyint DEFAULT '0',
+  `updated_at` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_user_video` (`user_id`,`video_id`),
+  KEY `idx_video_id` (`video_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='视频学习进度';

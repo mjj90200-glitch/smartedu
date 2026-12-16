@@ -45,6 +45,12 @@ public class VideoPost {
      */
     private String description;
 
+    /** 所属课程 */
+    private Long courseId;
+
+    /** 视频时长（秒） */
+    private Integer durationSeconds;
+
     /**
      * 状态：0-待审核, 1-已通过, 2-已拒绝
      */
