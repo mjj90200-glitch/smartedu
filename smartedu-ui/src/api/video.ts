@@ -90,3 +90,7 @@ export function deleteCourseVideo(id: number) {
 export function getVideoDetail(id: number) {
   return request.get(`/video/${id}`)
 }
+
+export function getCourseVideoStats(courseId: number) {
+  return request.get(`/video/course/${courseId}/stats`)
+}

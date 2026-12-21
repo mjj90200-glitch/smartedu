@@ -169,6 +169,42 @@ public class VideoLearningController {
         return Result.success(toVO(video, course, userId));
     }
 
+    @GetMapping("/course/{courseId}/stats")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    @Operation(summary = "课程视频观看/完成统计")
+    public Result<List<Map<String, Object>>> courseStats(@PathVariable Long courseId) {
+        Long userId = currentUserId();
+        Course course = courseMapper.selectById(courseId);
+        if (course == null) {
+            throw new BusinessException(404, "课程不存在");
+        }
+        if (!"ADMIN".equals(currentRole()) && !userId.equals(course.getTeacherId())) {
+            throw new BusinessException(403, "只能查看自己课程的数据");
+        }
+        java.util.Set<Long> studentIds = userMapper.selectList(new LambdaQueryWrapper<User>()
+                        .eq(User::getRole, "STUDENT"))
+                .stream().map(User::getId).collect(java.util.stream.Collectors.toSet());
+        List<VideoPost> videos = videoPostMapper.selectList(new LambdaQueryWrapper<VideoPost>()
+                .eq(VideoPost::getCourseId, courseId)
+                .eq(VideoPost::getStatus, VideoPost.STATUS_APPROVED)
+                .orderByAsc(VideoPost::getSortOrder).orderByAsc(VideoPost::getId));
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (VideoPost video : videos) {
+            List<VideoProgress> progress = progressMapper.selectList(new LambdaQueryWrapper<VideoProgress>()
+                    .eq(VideoProgress::getVideoId, video.getId()));
+            long viewers = progress.stream().map(VideoProgress::getUserId).filter(studentIds::contains).distinct().count();
+            long completed = progress.stream().filter(p -> Integer.valueOf(1).equals(p.getCompleted()))
+                    .map(VideoProgress::getUserId).filter(studentIds::contains).distinct().count();
+            Map<String, Object> row = new java.util.LinkedHashMap<>();
+            row.put("videoId", video.getId());
+            row.put("title", video.getTitle());
+            row.put("viewers", viewers);
+            row.put("completed", completed);
+            result.add(row);
+        }
+        return Result.success(result);
+    }
+
     @DeleteMapping("/course-video/{id}")
     @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
     @Operation(summary = "删除课程视频")
@@ -183,6 +219,8 @@ public class VideoLearningController {
             throw new BusinessException(403, "无权删除该视频");
         }
         videoPostMapper.updateDeleted(id);
+        storageService.delete(video.getVideoUrl());
+        storageService.delete(video.getCoverUrl());
         return Result.success();
     }
 

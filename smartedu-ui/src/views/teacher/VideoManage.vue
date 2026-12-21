@@ -30,6 +30,12 @@
           <el-table-column label="时长" width="100">
             <template #default="{ row }">{{ formatDuration(row.durationSeconds) }}</template>
           </el-table-column>
+          <el-table-column label="已观看" width="90">
+            <template #default="{ row }">{{ stats[row.id]?.viewers ?? 0 }}</template>
+          </el-table-column>
+          <el-table-column label="已完成" width="90">
+            <template #default="{ row }">{{ stats[row.id]?.completed ?? 0 }}</template>
+          </el-table-column>
           <el-table-column prop="description" label="简介" min-width="220" show-overflow-tooltip />
           <el-table-column label="上传时间" width="150">
             <template #default="{ row }">{{ row.createdAt }}</template>
@@ -81,11 +87,12 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { UploadFile } from 'element-plus'
 import { courseApi } from '@/api/teacher'
-import { getCourseVideos, uploadCourseVideo, deleteCourseVideo } from '@/api/video'
+import { getCourseVideos, uploadCourseVideo, deleteCourseVideo, getCourseVideoStats } from '@/api/video'
 
 const courses = ref<Array<{ id: number; courseName: string }>>([])
 const courseId = ref<number | undefined>(undefined)
 const videos = ref<any[]>([])
+const stats = ref<Record<number, { viewers: number; completed: number }>>({})
 const loading = ref(false)
 const uploadOpen = ref(false)
 const uploading = ref(false)
@@ -123,8 +130,20 @@ const loadVideos = async () => {
   }
   loading.value = true
   try {
-    const res = await getCourseVideos(courseId.value)
+    const [res, statRes] = await Promise.all([
+      getCourseVideos(courseId.value),
+      getCourseVideoStats(courseId.value)
+    ])
     if (res.code === 200) videos.value = res.data || []
+    if (statRes.code === 200) {
+      const map: Record<number, { viewers: number; completed: number }> = {}
+      ;(statRes.data || []).forEach((row: any) => {
+        map[row.videoId] = { viewers: row.viewers, completed: row.completed }
+      })
+      stats.value = map
+    } else {
+      stats.value = {}
+    }
   } finally {
     loading.value = false
   }

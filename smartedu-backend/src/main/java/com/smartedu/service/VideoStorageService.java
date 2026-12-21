@@ -66,6 +66,20 @@ public class VideoStorageService {
         return save(file, "videos/covers", "cover_" + UUID.randomUUID() + extension);
     }
 
+    public void delete(String url) {
+        if (url == null || !url.startsWith("/uploads/videos/")) {
+            return;
+        }
+        try {
+            Path target = uploadRoot.resolve(url.substring("/uploads/".length())).normalize();
+            if (target.startsWith(uploadRoot.resolve("videos").normalize())) {
+                Files.deleteIfExists(target);
+            }
+        } catch (IOException ignored) {
+            // 文件清理失败不影响逻辑删除
+        }
+    }
+
     private String save(MultipartFile file, String subdir, String filename) {
         try {
             Path dir = uploadRoot.resolve(subdir).normalize();
